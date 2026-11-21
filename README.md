@@ -1,6 +1,6 @@
 # agent-tools
 
-The programs I use to work with coding agents: the factory, the lab and bench, and three Pi commands. One ordinary Node project, cloned to `~/code/agent-tools`.
+The programs I use to work with coding agents: the factory, the lab and bench, three Pi commands, and my Pi display setup. One ordinary Node project, cloned to `~/code/agent-tools`.
 
 The skills and their glossary are not here. They are text, and live in `~/dotfiles/agents/` (installed to `~/.agents/skills/` and `~/.claude/skills/`). The tools read them from there; dotfiles needs nothing from this repo.
 
@@ -21,6 +21,16 @@ The browsable guide to all of it, skills included: `docs/guide.html`. Open it in
 - **`/lab`** is the `lab` command inside Pi.
 
 All three open Herdr panes, so they need `hc` and `herdr-app` on PATH.
+
+## The Pi display setup
+
+How my Pi looks, the same on every machine. It adds no command.
+
+- **`autocomplete-above`** (`extensions/autocomplete-above/`) draws the input's autocomplete list above the input box, so the input does not jump up when the list opens. It relies on Pi internals: recheck it after upgrading Pi.
+- **`pi-powerline-footer`**, an npm package by someone else, which `./install` installs.
+- **Two settings**, written by `./install` only when absent: `powerline.placement: "above"` and `hideThinkingBlock: true`.
+
+The default model and the login are each machine's own and are not set here.
 
 ## Layout
 
@@ -44,6 +54,9 @@ lab/
 extensions/
   split/                     # /split in Pi
   sidecar/                   # /sidecar in Pi, and its tests
+  autocomplete-above/        # the autocomplete list above the input
+install                      # sets the repo up on a machine
+install-settings.mjs         # the two Pi settings ./install writes when absent
 docs/
   guide.html
 ```
@@ -57,13 +70,15 @@ git clone https://github.com/eliloz/agent-tools.git ~/code/agent-tools
 cd ~/code/agent-tools && ./install
 ```
 
-`./install` does three things:
+`./install` does five things:
 
 1. `npm ci`.
 2. Links `bin/factory`, `bin/lab` and `bin/bench` into `~/.local/bin`.
-3. `pi install <this folder>`, so Pi loads `/lab`, `/split` and `/sidecar` from here. Pi records that in `~/.pi/agent/settings.json`.
+3. `pi install <this folder>`, so Pi loads `/lab`, `/split`, `/sidecar` and `autocomplete-above` from here. Pi records that in `~/.pi/agent/settings.json`.
+4. `pi install npm:pi-powerline-footer`.
+5. Writes `powerline.placement` and `hideThinkingBlock` into that `settings.json`, each only when absent. A value already there is kept.
 
-Run it again after moving the repo, or when `package-lock.json` changes. Editing code needs nothing: the commands run the code in place, and `/reload` in Pi picks up an extension edit.
+It is safe to run again: a second run changes nothing. Run it again after moving the repo, or when `package-lock.json` changes. Editing code needs nothing: the commands run the code in place, and `/reload` in Pi picks up an extension edit.
 
 Then check, from inside a git project:
 

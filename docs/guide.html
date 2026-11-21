@@ -484,6 +484,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td><code>/lab …</code></td><td>The lab from inside Pi: the same engine as the <code>lab</code> shell command, plus <code>/lab new &lt;Name&gt;</code> to create a sidecar. <code>/lab --help</code></td></tr>
 </table></div>
 <h4>Where it lives</h4><p><code>~/code/agent-tools/extensions/{split,sidecar}/</code> and <code>lab/</code>. Pi loads them from there once the repo is installed (<code>pi install</code>, done by <code>./install</code>). All three need the Herdr app.</p>
+<h4>The Pi display setup</h4><p>The same repo carries how Pi looks, so it is the same on every Mac: <code>extensions/autocomplete-above/</code> draws the autocomplete list above the input, and <code>./install</code> installs <code>pi-powerline-footer</code> and writes two settings when absent (<code>powerline.placement</code>, <code>hideThinkingBlock</code>). The default model and the login stay each Mac's own.</p>
 <h4>Status</h4><p><span class="status"><code>/split</code> and <code>/lab</code> in use</span> <span class="status wait">No sidecar runs routinely</span></p>
 <p class="more">Read more: <a href="../README.md">README.md</a>, "The Pi commands", and <code>~/dotfiles/agents/README.md</code>, "Sidecars".</p>
 </div>
@@ -602,7 +603,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <ul class="check" data-list="factory">
   <li><label><input type="checkbox" data-k="f1"><span>Install Docker Desktop and start it (the factory needs it; the lab does not).</span></label></li>
   <li><label><input type="checkbox" data-k="f2"><span>Clone the tools: <code>git clone https://github.com/eliloz/agent-tools.git ~/code/agent-tools</code>.</span></label></li>
-  <li><label><input type="checkbox" data-k="f3"><span><code>cd ~/code/agent-tools &amp;&amp; ./install</code>: dependencies, the <code>factory</code>, <code>lab</code> and <code>bench</code> commands, and the Pi commands. Run it again after moving the repo.<span class="c">Check: <code>readlink ~/.local/bin/factory</code> points into the repo, and <code>pi list</code> shows it.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="f3"><span><code>cd ~/code/agent-tools &amp;&amp; ./install</code>: dependencies, the <code>factory</code>, <code>lab</code> and <code>bench</code> commands, the Pi commands, and the Pi display setup (the powerline footer, the autocomplete list above the input). Safe to run again; do so after moving the repo.<span class="c">Check: <code>readlink ~/.local/bin/factory</code> points into the repo, and <code>pi list</code> shows it.</span></span></label></li>
 </ul>
 <p class="more"><a href="#" class="reset" data-reset="factory">Reset these ticks</a> · Read more: <a href="../README.md">README.md</a>, "Setup on a new machine".</p>
 
@@ -623,7 +624,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b><code>~/.zshrc.local</code></b>: shell settings for that machine. <code>.zshrc</code> sources it last.</li>
   <li><b><code>~/dotfiles/Brewfile.local</code></b>: that machine's own brew list. Install it with <code>brew bundle --file ~/dotfiles/Brewfile.local</code>.</li>
   <li><b>Secrets</b>: in a password manager, never in a file in the repo.</li>
-  <li><b>Pi's login</b>: <code>~/.pi/agent/auth.json</code> and <code>settings.json</code> are made on each machine and never tracked.</li>
+  <li><b>Pi's login</b>: <code>~/.pi/agent/auth.json</code> and <code>settings.json</code> are made on each machine and never tracked. <code>./install</code> in agent-tools adds the shared display settings to <code>settings.json</code>; the default model is set by hand.</li>
 </ul>
 <p class="more">Read more: <code>~/dotfiles/README.md</code>, "Shell startup files".</p>
 </section>
@@ -829,7 +830,7 @@ git merge agent/&lt;feature&gt;                                          # step 
     herdr: ['Herdr', 'The app that holds the panes. /split and /sidecar open panes in it. The lab uses its own private copy, so yours is never touched.', 'hc server status', '#lab-run', 'One lab run'],
     pi: ['Pi', 'The coding harness. Main runs in it at the keyboard, in the lab and inside the factory\'s container.', 'pi', '#t-pi', 'The Pi commands card'],
     docker: ['Docker', 'Where the factory and the bench run a stage: one disposable container, the runner, per factory run.', 'factory doctor', '#t-factory', 'The factory card'],
-    tools: ['agent-tools', 'One copy of every tool: the factory, the lab and bench, and the Pi commands. Its install script links the commands into ~/.local/bin and registers the Pi commands.', 'cd ~/code/agent-tools && ./install', '#s-factory', 'The tools, once per Mac'],
+    tools: ['agent-tools', 'One copy of every tool: the factory, the lab and bench, and the Pi commands. Its install script links the commands into ~/.local/bin, registers the Pi commands and sets up how Pi looks.', 'cd ~/code/agent-tools && ./install', '#s-factory', 'The tools, once per Mac'],
     dotfiles: ['~/dotfiles', 'One copy of every skill, beside the Mac\'s config. Stow links them into your home folder. The tools read the skills from there.', 'cd ~/dotfiles && stow -R agents', '#setup', 'Set up a computer'],
     project: ['Each project', 'Keeps what is about that project: its facts in AGENTS.md, its tests of each skill, its tickets, its factory settings.', 'ls AGENTS.md .agents/skill-tests .scratch .sandcastle', '#onboard', 'Onboarding an existing project']
   };

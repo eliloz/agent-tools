@@ -21,6 +21,12 @@ done
 echo "install: pi install $repo"
 pi install "$repo"
 
+# My Pi display setup: the powerline footer, and two settings written only when
+# absent, so a machine's own choice is never overridden.
+echo "install: pi install npm:pi-powerline-footer"
+pi install npm:pi-powerline-footer
+node "$repo/install-settings.mjs"
+
 [ -e "$HOME/.agents/skills/code-review/SKILL.md" ] ||
   echo "install: note: ~/.agents/skills/code-review is missing. The skills come from dotfiles: cd ~/dotfiles && stow agents"
 
