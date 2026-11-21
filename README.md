@@ -53,7 +53,7 @@ docs/
 Dotfiles first (`~/dotfiles/README.md`, "Setting up a new machine"): it installs Node, Pi, Herdr and the skills. Then:
 
 ```sh
-git clone <url> ~/code/agent-tools
+git clone https://github.com/eliloz/agent-tools.git ~/code/agent-tools
 cd ~/code/agent-tools && ./install
 ```
 
