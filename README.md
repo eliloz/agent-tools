@@ -1,6 +1,6 @@
 # agent-tools
 
-The programs I use to work with coding agents: the factory, the lab and bench, three Pi commands, and my Pi display setup. One ordinary Node project, cloned to `~/code/agent-tools`.
+The programs I use to work with coding agents: the factory, the lab and bench, three Pi commands, and my Pi display setup. One ordinary Node project. I clone it to `~/code/agent-tools`; any folder works.
 
 The skills and their glossary are not here. They are text, and live in `~/dotfiles/agents/` (installed to `~/.agents/skills/` and `~/.claude/skills/`). The tools read them from there; dotfiles needs nothing from this repo.
 
@@ -103,6 +103,6 @@ After changing the lab's code, also run `lab selftest --behind` from a project (
 ## Rules
 
 - Commit locally; push when I choose.
-- No machine path is written into any file here. The commands and the code find the repo themselves.
+- No code depends on where this repo is cloned: the commands and the code find the repo themselves. The paths in these docs (`~/code/agent-tools`, `~/dotfiles`, `~/code/sandbox/rentaplace`) are my own layout, not requirements.
 - The only thing read from dotfiles is the skills, through `~/.agents/skills/`.
 - When a README here changes, update the matching part of `docs/guide.html` and its footer.
