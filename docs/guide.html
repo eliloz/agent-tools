@@ -701,6 +701,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td>The lab checks itself</td><td>Unit tests: 66 pass. <code>lab selftest</code> passes</td><td>2026-11-19, tests rerun 2026-11-20</td><td>dotfiles <code>49beddd</code>, <code>3c842cd</code></td></tr>
 <tr><td>The bench can compare two review stages</td><td>B against C, 5 cases × 3 runs. Both caught every planted defect. C was quieter and faster. C chosen, B deleted</td><td>2026-11-19 (M6)</td><td>dotfiles <code>35dde49</code>, fixture <code>7c4e4cd</code></td></tr>
 <tr><td>The factory works from dotfiles in a project</td><td><code>factory implement</code> then <code>factory review</code> on ticket 02, both <code>OK</code>, Checks green after each</td><td>2026-11-20</td><td>dotfiles <code>7d2b9bc</code></td></tr>
+<tr><td>The tools work from their own repo</td><td>After the move to agent-tools: typecheck clean, unit tests 79 pass, <code>lab doctor</code> and <code>factory doctor</code> all ✓, <code>factory build</code> with the host's Pi, <code>factory smoke</code> OK. Not rerun yet: <code>lab selftest</code></td><td>2026-11-20</td><td>agent-tools <code>7f5d49b</code>, dotfiles <code>65075d2</code></td></tr>
 </table></div>
 
 <h3 id="p-no">Not proved yet</h3>
@@ -727,7 +728,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <dl id="glist"></dl>
 </section>
 
-<footer>Checked against <code>~/dotfiles</code> at <code>3956585</code> plus local mode, and the plan on 2026-11-20.</footer>
+<footer>Checked against agent-tools at <code>7f5d49b</code>, <code>~/dotfiles</code> at <code>65075d2</code>, and the plan on 2026-11-20.</footer>
 </main>
 </div>
 <div id="tip" role="tooltip"></div>
