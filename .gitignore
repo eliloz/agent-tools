@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+
+# Secrets: never commit
+.env
+.env.*
+*.local
+*.pem
+*.key
+
+*.log

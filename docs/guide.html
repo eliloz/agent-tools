@@ -184,7 +184,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
 
 <main>
 <h1>Working with coding agents: the guide</h1>
-<p class="lede">What exists in <code>~/dotfiles</code>, what each thing is for, how to drive it, how to set up a computer, how to extend it, and what has been proved.</p>
+<p class="lede">What exists in <code>~/code/agent-tools</code> (the tools, this repo) and <code>~/dotfiles</code> (the skills), what each thing is for, how to drive it, how to set up a computer, how to extend it, and what has been proved.</p>
 <p class="more">This page is a map, not a second copy. The READMEs are the source of truth: each part here explains briefly, gives the exact commands and links to the README behind it. Dotted words show their glossary definition when you hover or tap.</p>
 
 <!-- ============================================================ 1 -->
@@ -212,6 +212,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
     <button class="box" data-m="herdr">Herdr</button>
     <button class="box" data-m="pi">Pi</button>
     <button class="box" data-m="docker">Docker</button>
+    <button class="box" data-m="tools">agent-tools</button>
     <button class="box" data-m="dotfiles">~/dotfiles</button>
     <button class="box" data-m="project">Each project</button>
   </div></div>
@@ -288,7 +289,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><th>What went wrong</th><th>Do</th></tr>
 <tr><td>A skill at the keyboard misbehaved (grill, spec, tickets)</td><td class="w"><code>/test-skill &lt;name&gt; &lt;the complaint&gt;</code></td></tr>
 <tr><td>A factory run failed (no commit, a Check failing)</td><td>Read what it printed. A review also writes its log to <code>.sandcastle/logs/</code>. Run the same <code>factory run</code> again once, after the reset it prints if it prints one. If it fails again, the ticket is probably too big or unclear: split or rewrite it.</td></tr>
-<tr><td>The implementer or reviewer did the wrong thing, again</td><td>Turn it into a bench case in the project, then change the prompt in <code>~/dotfiles/factory/prompts/</code> (<a href="#x-bench">part 6</a>).</td></tr>
+<tr><td>The implementer or reviewer did the wrong thing, again</td><td>Turn it into a bench case in the project, then change the prompt in <code>~/code/agent-tools/factory/prompts/</code> (<a href="#x-bench">part 6</a>).</td></tr>
 </table></div>
 
 <h3 id="where">Where am I?</h3>
@@ -310,7 +311,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li>With Docker Desktop running: <code>factory build</code>, <code>factory doctor</code>, <code>factory smoke</code>.</li>
   <li>Write no tests up front. The first test in a project comes from the first time a skill misbehaves there.</li>
 </ol>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Onboarding a new project", and <a href="../factory/README.md">factory/README.md</a>, "Setting up a project".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Onboarding a new project", and <a href="../factory/README.md">factory/README.md</a>, "Setting up a project".</p>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -355,7 +356,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <p>Left out on purpose: <code>implement-spec</code> (it needs Claude Code's sub-agents, and the factory replaces it) and <code>pr</code> (this flow opens no pull requests).</p>
 <h4>Where it lives</h4><p><code>~/dotfiles/agents/.agents/skills/&lt;name&gt;/</code>, one copy. Stow links it to <code>~/.agents/skills/</code> for Pi and <code>~/.claude/skills/</code> for Claude Code.</p>
 <h4>Status</h4><p><span class="status">In daily use</span></p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "The skills here".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "The skills here".</p>
 </div>
 
 <div class="tool" id="t-test-skill">
@@ -372,7 +373,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <p>It announces every batch of lab runs and waits for your yes. Expectations enter the file only when you approve them. In Pi, type <code>/skill:test-skill</code>.</p>
 <h4>Where it lives</h4><p><code>~/dotfiles/agents/.agents/skills/test-skill/</code></p>
 <h4>Status</h4><p><span class="status wait">Installed, not yet used for real</span></p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Testing a skill".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Testing a skill".</p>
 </div>
 
 <div class="tool" id="t-lab">
@@ -403,9 +404,9 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b>Never press ctrl+o in a lab's Main pane.</b> It expands the skill's text on screen, where the Tester can read it.</li>
   <li>Every run spends model tokens. <code>LAB_MODEL</code> sets a cheaper default model.</li>
 </ul>
-<h4>Where it lives</h4><p><code>~/dotfiles/pi/.pi/agent/extensions/lab/</code>, and the shell command <code>~/dotfiles/scripts/.local/bin/lab</code>.</p>
+<h4>Where it lives</h4><p><code>~/code/agent-tools/lab/</code>, and the shell command <code>bin/lab</code> there, linked into <code>~/.local/bin</code>.</p>
 <h4>Status</h4><p><span class="status">Proven, and it checks itself</span></p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "The lab". How a run works: <a href="#lab-run">part 4</a>.</p>
+<p class="more">Read more: <a href="../lab/README.md">lab/README.md</a>. How a run works: <a href="#lab-run">part 4</a>.</p>
 </div>
 
 <div class="tool" id="t-bench">
@@ -422,7 +423,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 </table></div>
 <p>Run it from the project that holds the cases. One bench run: it plants a known defect from a patch on a pinned base, runs the stage on that branch, runs the case's Checks with a hidden test, and has a model judge the Expect and Never lines.</p>
 <h4>Where it lives</h4>
-<p>The tool: <code>~/dotfiles/pi/.pi/agent/extensions/lab/bench.mjs</code>, command <code>bench</code>. The cases, in the project whose code they use:</p>
+<p>The tool: <code>~/code/agent-tools/lab/bench.mjs</code>, command <code>bench</code>. The cases, in the project whose code they use:</p>
 <pre><code>.sandcastle/bench/&lt;stage&gt;/
   stage.json              # base, spec, hidden test, image, setup, command
   &lt;case&gt;/change.patch     # the change under test, from base
@@ -434,14 +435,14 @@ git merge agent/&lt;feature&gt;                                          # step 
 
 <div class="tool" id="t-factory">
 <h3>The factory</h3>
-<h4>What it is</h4><p>One command that runs a stage on a ticket in a disposable Docker container: the runner. One copy in dotfiles. Each project keeps only its image, its settings and its key.</p>
+<h4>What it is</h4><p>One command that runs a stage on a ticket in a disposable Docker container: the runner. One copy, in agent-tools. Each project keeps only its image, its settings and its key.</p>
 <h4>What it's for</h4><p>Implementing and reviewing a feature's tickets, or one ticket, while you are not there. It starts where <code>to-tickets</code> stops and ends at a branch for you to read.</p>
 <h4>How to drive it</h4>
 <div class="tw"><table>
 <tr><th>Command</th><th>What it does</th></tr>
 <tr><td><code>factory init [--local]</code></td><td>Writes <code>.sandcastle/Dockerfile</code>, <code>factory.json</code> and <code>.env.example</code> from the templates, and lists what to edit. <code>--local</code> keeps <code>.sandcastle/</code> out of the repo, for a team's repo</td></tr>
-<tr><td><code>factory build</code></td><td>Builds the project's image. Again after changing the Dockerfile</td></tr>
-<tr><td><code>factory doctor</code></td><td>Docker running, image built, key present, <code>factory.json</code> valid, skills mount found, working tree clean</td></tr>
+<tr><td><code>factory build</code></td><td>Builds the project's image, with the Pi version of this Mac. Again after changing the Dockerfile or upgrading Pi</td></tr>
+<tr><td><code>factory doctor</code></td><td>The factory installed and its command linked to this repo, Docker running, image built, the image's Pi against the host's, key present, <code>factory.json</code> valid, skills found, working tree clean</td></tr>
 <tr><td><code>factory smoke</code></td><td>One "Hello" run: proves the image, the key and that Pi's output is read</td></tr>
 <tr><td><code>factory run &lt;feature&gt;</code></td><td>Implements, then reviews, every ticket of <code>.scratch/&lt;feature&gt;/issues/</code> in number order, on one branch <code>agent/&lt;feature&gt;</code> from the current branch. Skips tickets already done; stops at the first failure</td></tr>
 <tr><td><code>factory run &lt;ticket&gt;</code></td><td>Implements, then reviews, one ticket on <code>agent/&lt;feature&gt;-&lt;NN-slug&gt;</code>, from the current branch. Skips a stage already done</td></tr>
@@ -453,7 +454,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <ul>
   <li><b>The ticket's branch</b>, as a git worktree mounted into the container. The rest of your checkout is not mounted.</li>
   <li><b>Local files, copied in:</b> an uncommitted <code>.scratch/&lt;feature&gt;/</code> and an uncommitted <code>AGENTS.md</code>.</li>
-  <li><b>The global skills</b>, read-only, so Pi in the container loads the same skills as Pi on the Mac.</li>
+  <li><b>The global skills</b>, read-only, so Pi in the container loads the same skills as Pi on the Mac. The factory mounts the real folder behind <code>~/.agents/skills/</code>.</li>
   <li><b>The key in <code>.sandcastle/.env</code>.</b> The agent can read it and the network is open, so use a separate, spend-capped key.</li>
 </ul>
 <h4>In a team's repo</h4>
@@ -467,7 +468,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li>The factory never pushes, never opens a pull request and never merges.</li>
   <li>One model choice for every stage, in <code>src/agent.ts</code>.</li>
 </ul>
-<h4>Where it lives</h4><p><code>~/dotfiles/factory/</code>, and the command <code>~/dotfiles/scripts/.local/bin/factory</code>. In a project: <code>.sandcastle/</code>.</p>
+<h4>Where it lives</h4><p><code>~/code/agent-tools/factory/</code>, and the command <code>bin/factory</code> there, linked into <code>~/.local/bin</code>. In a project: <code>.sandcastle/</code>.</p>
 <h4>Status</h4><p><span class="status">Implement and review proven on one ticket</span> <span class="status wait"><code>factory run</code> not yet run on a real ticket</span> <span class="status wait">Implement writes no log file yet</span></p>
 <p class="more">Read more: <a href="../factory/README.md">factory/README.md</a>.</p>
 </div>
@@ -482,9 +483,9 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td><code>/sidecar &lt;Name&gt;</code></td><td>Opens a sidecar beside Main: a model that watches and shows findings. See <a href="#x-sidecar">part 6</a>. <code>/sidecar --help</code></td></tr>
 <tr><td><code>/lab …</code></td><td>The lab from inside Pi: the same engine as the <code>lab</code> shell command, plus <code>/lab new &lt;Name&gt;</code> to create a sidecar. <code>/lab --help</code></td></tr>
 </table></div>
-<h4>Where it lives</h4><p><code>~/dotfiles/pi/.pi/agent/extensions/{split,sidecar,lab}/</code>. All three need the Herdr app.</p>
+<h4>Where it lives</h4><p><code>~/code/agent-tools/extensions/{split,sidecar}/</code> and <code>lab/</code>. Pi loads them from there once the repo is installed (<code>pi install</code>, done by <code>./install</code>). All three need the Herdr app.</p>
 <h4>Status</h4><p><span class="status"><code>/split</code> and <code>/lab</code> in use</span> <span class="status wait">No sidecar runs routinely</span></p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "<code>/split</code>" and "Sidecars".</p>
+<p class="more">Read more: <a href="../README.md">README.md</a>, "The Pi commands", and <code>~/dotfiles/agents/README.md</code>, "Sidecars".</p>
 </div>
 
 <div class="tool" id="t-box">
@@ -502,7 +503,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 </table></div>
 <h4>Where it lives</h4><p><code>~/dotfiles/scripts/.local/bin/</code>, with the sandbox settings in <code>~/dotfiles/sbx/</code>.</p>
 <h4>Status</h4><p><span class="status wait">Kept, outside the flow</span></p>
-<p class="more">Read more: <a href="../scripts/README.md">scripts/README.md</a>.</p>
+<p class="more">Read more: <code>~/dotfiles/scripts/README.md</code>.</p>
 </div>
 </section>
 
@@ -533,7 +534,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b>How the Tester drives them.</b> The Tester is a headless Pi started in an empty folder, so it cannot read the project or the text under test. It types with <code>hc send</code>, presses keys with <code>hc keys</code>, reads a pane with <code>hc read</code> and takes a picture with <code>herdr-app shot</code>.</li>
   <li><b>Teardown.</b> A test started with <code>/lab</code> in Pi leaves its lab open until <code>/lab stop</code>. So does <code>--keep</code>. <code>lab leftovers</code> shows anything still running or on disk.</li>
 </ul>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "How a lab run uses Herdr".</p>
+<p class="more">Read more: <a href="../lab/README.md">lab/README.md</a>, "How a lab run uses Herdr".</p>
 
 <h3 id="format">The expectations format</h3>
 <div class="tw"><table>
@@ -564,7 +565,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b>A project copy shadows the global one.</b> If the project has <code>.agents/skills/&lt;name&gt;/SKILL.md</code>, that is what the lab tests. Use it only to try a change. The report names which copy it tested.</li>
 </ul>
 <pre><code>shasum -a 256 SKILL.md | cut -c1-12      # the hash BASELINE.md records</code></pre>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "How a skill test finds the skill".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "How a skill test finds the skill".</p>
 
 <h3 id="bench-run">One bench run</h3>
 <p>The same idea, in Docker instead of Herdr.</p>
@@ -584,47 +585,47 @@ git merge agent/&lt;feature&gt;                                          # step 
 
 <h3 id="s-machine">A new machine</h3>
 <ul class="check" data-list="machine">
-  <li><label><input type="checkbox" data-k="m1"><span>Install Homebrew and clone the repo to <code>~/dotfiles</code>.<span class="c">Check: <code>brew --version</code> answers.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="m1"><span>Install Homebrew and clone dotfiles to <code>~/dotfiles</code>.<span class="c">Check: <code>brew --version</code> answers.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m2"><span><code>brew bundle --file ~/dotfiles/Brewfile</code>, then the machine's own list with <code>--file</code>.<span class="c">Check: <code>brew bundle check --file ~/dotfiles/Brewfile --no-upgrade</code>.</span></span></label></li>
-  <li><label><input type="checkbox" data-k="m3"><span><code>cd ~/dotfiles &amp;&amp; stow zsh mise uv nvim tmux ghostty herdr-app scripts sbx pi agents</code><span class="c">Check: <code>readlink ~/.zshrc</code> points into <code>~/dotfiles</code>.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="m3"><span><code>cd ~/dotfiles &amp;&amp; stow zsh mise uv nvim tmux ghostty herdr-app scripts sbx agents</code><span class="c">Check: <code>readlink ~/.zshrc</code> points into <code>~/dotfiles</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m4"><span>Open a new shell, then <code>mise install</code>: node, go, uv, pi and the registry CLIs.<span class="c">Check: <code>mise ls</code> shows nothing missing.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m5"><span><code>uv python install --default 3.14</code><span class="c">Check: <code>python3 --version</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m6"><span>Install rustup, then <code>rustup component add rust-analyzer</code>, then <code>mise install</code> again. Install elan if needed.<span class="c">Check: <code>cargo --version</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m7"><span>Open Herdr once: <code>open -a Herdr</code>. It installs its core and links <code>hc</code>.<span class="c">Check: <code>hc server status</code>.</span></span></label></li>
-  <li><label><input type="checkbox" data-k="m8"><span>Pi: the three extensions are already linked by stow. Log in to a model in Pi and set the default model.<span class="c">Check: <code>ls ~/.pi/agent/extensions</code> shows <code>split</code>, <code>sidecar</code> and <code>lab</code>.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="m8"><span>Pi: log in to a model (<code>/login</code>) and set the default model. Its three commands come with the tools, below.<span class="c">Check: <code>pi --version</code> answers.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m9"><span>Skills: already linked by stow, for Pi and for Claude Code.<span class="c">Check: <code>ls ~/.agents/skills ~/.claude/skills</code> lists the thirteen skills twice.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m10"><span>Open <code>nvim</code> once. It installs its tools in the background.<span class="c">Check: <code>:Mason</code>.</span></span></label></li>
 </ul>
-<p class="more"><a href="#" class="reset" data-reset="machine">Reset these ticks</a> · Read more: <a href="../README.md">README.md</a>, "Setting up a new machine".</p>
+<p class="more"><a href="#" class="reset" data-reset="machine">Reset these ticks</a> · Read more: <code>~/dotfiles/README.md</code>, "Setting up a new machine".</p>
 
-<h3 id="s-factory">The factory, once per Mac</h3>
+<h3 id="s-factory">The tools, once per Mac</h3>
 <ul class="check" data-list="factory">
-  <li><label><input type="checkbox" data-k="f1"><span>Install Docker Desktop and start it.</span></label></li>
-  <li><label><input type="checkbox" data-k="f2"><span><code>cd ~/dotfiles/factory &amp;&amp; npm ci</code></span></label></li>
-  <li><label><input type="checkbox" data-k="f3"><span><code>cd ~/dotfiles &amp;&amp; stow -R scripts</code>, for the <code>factory</code> command.</span></label></li>
+  <li><label><input type="checkbox" data-k="f1"><span>Install Docker Desktop and start it (the factory needs it; the lab does not).</span></label></li>
+  <li><label><input type="checkbox" data-k="f2"><span>Clone the tools: <code>git clone &lt;url&gt; ~/code/agent-tools</code>.</span></label></li>
+  <li><label><input type="checkbox" data-k="f3"><span><code>cd ~/code/agent-tools &amp;&amp; ./install</code>: dependencies, the <code>factory</code>, <code>lab</code> and <code>bench</code> commands, and the Pi commands. Run it again after moving the repo.<span class="c">Check: <code>readlink ~/.local/bin/factory</code> points into the repo, and <code>pi list</code> shows it.</span></span></label></li>
 </ul>
-<p class="more"><a href="#" class="reset" data-reset="factory">Reset these ticks</a> · Read more: <a href="../factory/README.md">factory/README.md</a>, "One-time setup on a Mac".</p>
+<p class="more"><a href="#" class="reset" data-reset="factory">Reset these ticks</a> · Read more: <a href="../README.md">README.md</a>, "Setup on a new machine".</p>
 
 <h3 id="s-prove">Prove it</h3>
 <ul class="check" data-list="prove">
   <li><label><input type="checkbox" data-k="p1"><span>In any git project: <code>lab doctor</code>.<span class="c">Every line shows ✓.</span></span></label></li>
-  <li><label><input type="checkbox" data-k="p2"><span>The lab's unit tests.<span class="c">66 pass.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="p2"><span>The tools' unit tests.<span class="c">79 pass: 66 for the lab, 13 for <code>/sidecar</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p3"><span>In any git project: <code>lab selftest --behind</code>.<span class="c">It passes. One short lab run, which uses tokens.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p4"><span>In a project with a factory: <code>factory doctor</code>.<span class="c">Every line shows ✓.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p5"><span>In the same project: <code>factory smoke</code>.<span class="c">One "Hello" run answers.</span></span></label></li>
 </ul>
-<pre><code>cd ~/dotfiles/pi/.pi/agent/extensions/lab &amp;&amp; node --test test/*.test.mjs</code></pre>
+<pre><code>cd ~/code/agent-tools &amp;&amp; npm test</code></pre>
 <p class="more"><a href="#" class="reset" data-reset="prove">Reset these ticks</a></p>
 
 <h3 id="s-local">Settings that belong to one machine</h3>
-<p>Every config in the repo is used as it is on every machine. What only one machine needs stays out of the repo, in files git ignores:</p>
+<p>Every config in dotfiles is used as it is on every machine. What only one machine needs stays out of the repo, in files git ignores:</p>
 <ul>
   <li><b><code>~/.zshrc.local</code></b>: shell settings for that machine. <code>.zshrc</code> sources it last.</li>
   <li><b><code>~/dotfiles/Brewfile.local</code></b>: that machine's own brew list. Install it with <code>brew bundle --file ~/dotfiles/Brewfile.local</code>.</li>
   <li><b>Secrets</b>: in a password manager, never in a file in the repo.</li>
   <li><b>Pi's login</b>: <code>~/.pi/agent/auth.json</code> and <code>settings.json</code> are made on each machine and never tracked.</li>
 </ul>
-<p class="more">Read more: <a href="../README.md">README.md</a>, "Shell startup files".</p>
+<p class="more">Read more: <code>~/dotfiles/README.md</code>, "Shell startup files".</p>
 </section>
 
 <!-- ============================================================ 6 -->
@@ -638,7 +639,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b>A global skill:</b> add its folder under <code>~/dotfiles/agents/.agents/skills/</code>, add the links under <code>agents/.claude/skills/&lt;name&gt;/</code>, then run <code>cd ~/dotfiles &amp;&amp; stow -R agents</code>. Test it from a project that uses it.</li>
 </ul>
 <p>A skill that names one project's code, stack or domain is a project skill.</p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Adding a skill".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Adding a skill".</p>
 
 <h3 id="x-change">Changing a global skill, and taking Matt's new version</h3>
 <ul>
@@ -646,7 +647,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><b>Never keep two copies with the same name.</b> A project copy is only for trying a change. Move the result to dotfiles and delete the copy.</li>
   <li><b>Matt's new version:</b> on a branch in dotfiles, put his new <code>SKILL.md</code> in place. In each project with tests for that skill, run <code>/test-skill &lt;name&gt;</code>. Then keep his, keep mine, or merge, with numbers for each.</li>
 </ul>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Changing a global skill".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Changing a global skill".</p>
 
 <h3 id="x-sidecar">A sidecar</h3>
 <p><b>What it is:</b> a model in its own pane beside Main. It watches your prompts and Main's replies and shows numbered findings. It never edits anything.</p>
@@ -659,7 +660,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td>Change one</td><td>Add the expectation first and see it fail. Then change only <code>## Instructions</code>, never the expectations, and rerun</td></tr>
 </table></div>
 <p>A sidecar belongs to one project: <code>sidecars/&lt;name&gt;/sidecar.md</code>. None runs routinely. The Critic in <code>~/code/sandbox/rentaplace</code> is the only one.</p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Sidecars".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Sidecars".</p>
 
 <h3 id="x-widget">A widget</h3>
 <p><b>Not built.</b> In the mega course a widget is a pane that gathers a status with a script, has a small model judge it, and shows a short list, such as to-dos or issues. Building one would take three things:</p>
@@ -669,7 +670,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li>A <b>Widget</b> entry in the glossary first.</li>
 </ol>
 <p>Build it when a real need shows up, not before.</p>
-<p class="more">Read more: <a href="../agents/README.md">agents/README.md</a>, "Widgets".</p>
+<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Widgets".</p>
 
 <h3 id="x-bench">A bench case for the factory</h3>
 <p><b>When:</b> the implementer or reviewer did the wrong thing on real work, again. Not before.</p>
@@ -679,7 +680,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><code>expectations.md</code>: Check lines for what can be tested, and an Expect or Never line or two for what must be judged.</li>
   <li>The stage's <code>stage.json</code>, once per stage: base, spec, hidden test, image, setup, command.</li>
 </ul>
-<p>Run every Check on the unreviewed branch before any model runs: it must fail on its defect. Then change the prompt in <code>~/dotfiles/factory/prompts/</code>, rerun the bench, and keep the change only if nothing dropped.</p>
+<p>Run every Check on the unreviewed branch before any model runs: it must fail on its defect. Then change the prompt in <code>~/code/agent-tools/factory/prompts/</code>, rerun the bench, and keep the change only if nothing dropped.</p>
 <div class="note"><p><b>The lesson that cost the most:</b> a hidden test must check only what the ticket says. Reviewers reshape code. Four times a test pinned more than the ticket did (a field name, a label's wording, its nesting) and failed a correct fix.</p></div>
 <p class="more">Read more: <a href="../factory/README.md">factory/README.md</a>, "Testing the factory: the bench".</p>
 </section>
@@ -722,7 +723,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <!-- ============================================================ glossary -->
 <section class="part" id="glossary">
 <h2>Glossary</h2>
-<p class="what">The words this page uses, from <a href="../agents/GLOSSARY.md">agents/GLOSSARY.md</a>.</p>
+<p class="what">The words this page uses, from <code>~/dotfiles/agents/GLOSSARY.md</code>.</p>
 <dl id="glist"></dl>
 </section>
 
@@ -827,7 +828,8 @@ git merge agent/&lt;feature&gt;                                          # step 
     herdr: ['Herdr', 'The app that holds the panes. /split and /sidecar open panes in it. The lab uses its own private copy, so yours is never touched.', 'hc server status', '#lab-run', 'One lab run'],
     pi: ['Pi', 'The coding harness. Main runs in it at the keyboard, in the lab and inside the factory\'s container.', 'pi', '#t-pi', 'The Pi commands card'],
     docker: ['Docker', 'Where the factory and the bench run a stage: one disposable container, the runner, per factory run.', 'factory doctor', '#t-factory', 'The factory card'],
-    dotfiles: ['~/dotfiles', 'One copy of every skill and tool. Stow links them into your home folder.', 'cd ~/dotfiles && stow -R agents pi scripts', '#setup', 'Set up a computer'],
+    tools: ['agent-tools', 'One copy of every tool: the factory, the lab and bench, and the Pi commands. Its install script links the commands into ~/.local/bin and registers the Pi commands.', 'cd ~/code/agent-tools && ./install', '#s-factory', 'The tools, once per Mac'],
+    dotfiles: ['~/dotfiles', 'One copy of every skill, beside the Mac\'s config. Stow links them into your home folder. The tools read the skills from there.', 'cd ~/dotfiles && stow -R agents', '#setup', 'Set up a computer'],
     project: ['Each project', 'Keeps what is about that project: its facts in AGENTS.md, its tests of each skill, its tickets, its factory settings.', 'ls AGENTS.md .agents/skill-tests .scratch .sandcastle', '#onboard', 'Onboarding an existing project']
   };
   var detail = $('#detail');

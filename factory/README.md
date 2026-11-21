@@ -1,8 +1,8 @@
 # factory
 
-Runs the unattended stages of the flow (implement, then review) on one ticket or on every ticket of a feature, each in its own Docker container, in any project on this Mac. One copy of the factory lives here. Each project keeps only what is about that project.
+Runs the unattended stages of the flow (implement, then review) on one ticket or on every ticket of a feature, each in its own Docker container, in any project on this Mac. One copy of the factory lives here, in the agent-tools repo. Each project keeps only what is about that project.
 
-Words follow [GLOSSARY.md](../agents/GLOSSARY.md): **stage**, **ticket**, **runner** (the container), **factory run** (one stage on one runner), **Check**.
+Words follow the glossary in dotfiles (`~/dotfiles/agents/GLOSSARY.md`): **stage**, **ticket**, **runner** (the container), **factory run** (one stage on one runner), **Check**.
 
 The two commands you normally type are `factory run <ticket>` and `factory run <feature>`. Both run implement, then review. `factory implement` and `factory review` run a single stage, for debugging, rerunning a stage, or the bench.
 
@@ -46,35 +46,36 @@ Start here when you don't know where to begin. The project is already set up (se
 
 | What went wrong | Do |
 |---|---|
-| A skill at the keyboard misbehaved (grill, spec, tickets) | `/test-skill <name> <the complaint>` (`agents/README.md`) |
+| A skill at the keyboard misbehaved (grill, spec, tickets) | `/test-skill <name> <the complaint>` (`~/dotfiles/agents/README.md`) |
 | A factory run failed (no commit, a Check failing) | Read what it printed (a review also writes its log to `.sandcastle/logs/`). Reset as it says and rerun once; if it fails again, the ticket is probably too big or unclear: split or rewrite it |
 | The implementer or reviewer did the wrong thing, again | Turn it into a bench case in the project, then change the prompt here (see "Testing the factory") |
 
 ## Layout
 
-### Here, in dotfiles
+### Here, in agent-tools
 
 ```
+package.json, package-lock.json
+                             # the repo's one of each: @ai-hero/sandcastle (pinned), zod, tsx. node_modules is gitignored
+bin/factory                  # the command: runs factory/src/cli.ts. ./install links it into ~/.local/bin
 factory/
   README.md                  # this file
-  package.json, package-lock.json
-                             # @ai-hero/sandcastle (pinned), zod, tsx. node_modules is gitignored
   src/
     cli.ts                   # the `factory` command
     agent.ts                 # the one place that picks the model for every stage: pi("anthropic/claude-opus-5-5")
     stages.ts                # the two stages: implement, and review (one run of the code-review skill)
-    project.ts               # shared helpers: factory.json, the ticket, the run record, the logs folder
+    project.ts               # shared helpers: factory.json, the ticket, the run record, the logs folder, where the skills are
+    run.ts                   # `factory run`: implement then review, per ticket
     findings.ts              # the review's structured answer
   prompts/
     implement.md             # the implementer's prompt; no project facts in it
     review.md                # the reviewer's prompt; no project facts in it
   templates/
-    Dockerfile               # starting point for a project's image: Node, git, jq, Pi (pinned to the lab's)
+    Dockerfile               # starting point for a project's image: Node, git, jq, Pi (the host's version, see "The Pi in the image")
     factory.json             # starting point for a project's settings
-scripts/.local/bin/factory   # the command: runs src/cli.ts from this folder
 ```
 
-`factory/` is not a stow package: nothing in it is linked into `~`. Only the `factory` command is, through the `scripts` package.
+No path to this repo is written anywhere: `bin/factory` follows its own link back here, and the code finds its prompts and templates from where it is.
 
 The prompts hold no project facts. Where code goes, which commands must pass and what words to use come from the project (next section). What was project-specific in the course project's prompts (`app/lib/`, `npm run …`) moves to that project's `AGENTS.md` and `factory.json`.
 
@@ -83,7 +84,7 @@ The prompts hold no project facts. Where code goes, which commands must pass and
 ```
 AGENTS.md                    # the project's facts; the runner reads it like any session does
 .sandcastle/
-  Dockerfile                 # the project's image: its toolchain, plus Pi
+  Dockerfile                 # the project's image: its toolchain, plus Pi (`ARG PI_VERSION`)
   factory.json               # setup command, Checks, base branch
   .env                       # the factory's API key (gitignored)
   .env.example
@@ -110,7 +111,7 @@ The project does not need Sandcastle in its own `package.json`. The factory brin
 
 - **The ticket's branch**, as a git worktree mounted into the container. The rest of your checkout is not mounted.
 - **Local files, copied in:** an uncommitted `.scratch/<feature>/` and an uncommitted `AGENTS.md` (see "In a team's repo").
-- **The global skills**, read-only: `~/dotfiles/agents/.agents/skills/` is mounted at `~/.agents/skills/` in the container, so Pi there loads the same skills as Pi on the Mac. That is how the review stage uses `code-review` with no copy in the project.
+- **The global skills**, read-only: the real folder behind `~/.agents/skills/` is mounted at `~/.agents/skills/` in the container, so Pi there loads the same skills as Pi on the Mac. The factory finds that folder by following `~/.agents/skills/code-review/SKILL.md` (stow's links would dangle in a container; today it is `~/dotfiles/agents/.agents/skills/`). It is the one thing the factory reads from dotfiles. That is how the review stage uses `code-review` with no copy in the project.
 - **The key in `.sandcastle/.env`.** The agent can read it and the network is open, so use a separate, spend-capped key. Isolation beyond that is M5b in the plan (sbx).
 
 ## Commands
@@ -120,8 +121,8 @@ Run from the project's root.
 | Command | What it does |
 |---|---|
 | `factory init [--local]` | Writes `.sandcastle/Dockerfile`, `factory.json` and `.env.example` from the templates, adds the gitignore lines, and lists what to edit. `--local` keeps `.sandcastle/` out of the repo instead, for a team's repo. Refuses if `.sandcastle/Dockerfile` exists |
-| `factory build` | Builds the project's image from `.sandcastle/Dockerfile`. Again after changing the Dockerfile |
-| `factory doctor` | Docker running, image built, key present, `factory.json` valid, skills mount found, the working tree clean |
+| `factory build` | Builds the project's image from `.sandcastle/Dockerfile`, with the Pi version of this Mac. Again after changing the Dockerfile or upgrading Pi |
+| `factory doctor` | The factory installed and `~/.local/bin/factory` linked to this repo, Docker running, image built, the image's Pi against the host's (a `!` line when they differ), key present, `factory.json` valid, skills found, the working tree clean |
 | `factory smoke` | One "Hello" run: proves the image, the key and that Sandcastle reads Pi's output |
 | `factory run <feature>` | Implement, then review, every ticket of `.scratch/<feature>/issues/` in number order, on one branch `agent/<feature>` from the current branch. Skips tickets already done on it; stops at the first failure |
 | `factory run <ticket>` | Implement, then review, one ticket on `agent/<feature>-<NN-slug>`, from the current branch. Skips a stage already done |
@@ -145,9 +146,22 @@ Each path is either committed or wholly untracked. A partly committed one (a new
 
 Use `.git/info/exclude`, not your global git ignore file: git in the runner reads the repo's `.git`, but cannot see files on your Mac outside it. The factory writes the lines itself, under `# factory: local only`, and prints each one it adds.
 
+## The Pi in the image
+
+No Pi version is written down anywhere. `factory build` asks the Pi on this Mac for its version (`pi --version`) and passes it to the build as `PI_VERSION`; the template's Dockerfile installs that version. So factory runs and lab runs use the same Pi, and upgrading Pi on the Mac (mise has `pi = "latest"`) means one `factory build` per project afterwards. `factory doctor` prints a `!` line when the image's Pi and the host's differ.
+
+A Dockerfile from before this (one that names a version in its `npm install -g @earendil-works/pi-coding-agent@…` line) still builds, with the version it names; `factory build` says so. To follow the host, replace that line with the two from `templates/Dockerfile`:
+
+```dockerfile
+ARG PI_VERSION=latest
+RUN npm install -g @earendil-works/pi-coding-agent@${PI_VERSION}
+```
+
+`factory build` runs `docker build` itself (Sandcastle's `docker build-image` cannot pass a build argument), with the same image name, build folder (`.sandcastle/`) and UID/GID arguments Sandcastle would use.
+
 ## Setting up a project
 
-1. The project has `AGENTS.md` and a local tracker (`agents/README.md`, "Onboarding a new project"). Its tickets come from `to-tickets`.
+1. The project has `AGENTS.md` and a local tracker (`~/dotfiles/agents/README.md`, "Onboarding a new project"). Its tickets come from `to-tickets`.
 2. `factory init`, or `factory init --local` in a team's repo. Edit `.sandcastle/Dockerfile` for the project's toolchain and `.sandcastle/factory.json` for its setup and Checks.
 3. Put the facts the runner needs in `AGENTS.md`, not in the prompts: where behaviour goes, how tests are written, and where the coding standards are. The reviewer finds standards with step 3 of `code-review` (it searches for them, and always takes `CODING_STANDARDS.md` or `CONTRIBUTING.md` when present); a line in `AGENTS.md` naming the file makes it certain.
 4. Create `.sandcastle/.env` with a separate, spend-capped key.
@@ -157,12 +171,12 @@ Use `.git/info/exclude`, not your global git ignore file: git in the runner read
 ## One-time setup on a Mac
 
 1. Docker Desktop.
-2. `cd ~/dotfiles/factory && npm ci`.
-3. `stow -R scripts` for the `factory` command.
+2. The skills, from dotfiles (`cd ~/dotfiles && stow agents`).
+3. This repo's `./install` ([../README.md](../README.md), "Setup on a new machine"): dependencies, and the `factory` command linked into `~/.local/bin`.
 
 ## Testing the factory: the bench
 
-The bench tests a stage the way the lab tests a skill: saved cases with a planted defect, Checks and a judged line or two, `--runs N`. The bench tool is the lab's (`bench`, in `pi/.pi/agent/extensions/lab/`); its cases live in the project whose code they use (`.sandcastle/bench/<stage>/<case>/`). Change a prompt here, rerun the bench there, keep the change only if nothing dropped.
+The bench tests a stage the way the lab tests a skill: saved cases with a planted defect, Checks and a judged line or two, `--runs N`. The bench tool is the lab's (`bench`, in [`../lab/`](../lab/README.md)); its cases live in the project whose code they use (`.sandcastle/bench/<stage>/<case>/`). Change a prompt here, rerun the bench there, keep the change only if nothing dropped.
 
 ## Rules
 
@@ -171,4 +185,4 @@ The bench tests a stage the way the lab tests a skill: saved cases with a plante
 - The factory never pushes, opens a pull request or merges.
 - What a factory run claims is checked: commits, clean tree, Checks.
 - One model choice, in `src/agent.ts`, for every stage.
-- When this file changes, update the matching part of `docs/guide.html` and its footer.
+- When this file changes, update the matching part of `../docs/guide.html` and its footer.

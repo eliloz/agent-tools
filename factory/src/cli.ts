@@ -1,6 +1,7 @@
 // The `factory` command. See ../README.md.
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { createSandbox } from "@ai-hero/sandcastle";
@@ -8,7 +9,9 @@ import { defaultImageName } from "@ai-hero/sandcastle/sandboxes/docker";
 import { agent } from "./agent.ts";
 import {
   FACTORY_DIR,
+  REPO,
   SKILLS,
+  SKILLS_HOME,
   TEMPLATES,
   enterRoot,
   fail,
@@ -116,10 +119,39 @@ Now:
   6. factory build, factory doctor, factory smoke.`);
 }
 
+// The Pi on this Mac. The image is built with the same version, so factory
+// runs and lab runs use one Pi.
+function hostPi(): string | undefined {
+  const r = spawnSync("pi", ["--version"], { encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim() || r.stderr.trim() : undefined;
+}
+
+// What `sandcastle docker build-image` does (image name, .sandcastle/ as the
+// build context, the host's UID and GID), plus PI_VERSION, which it cannot pass.
 function build() {
-  const bin = path.join(FACTORY_DIR, "node_modules", ".bin", "sandcastle");
-  const { status } = spawnSync(bin, ["docker", "build-image"], { stdio: "inherit" });
+  const version = hostPi() ?? fail("pi not found on PATH: the image is built with the host's Pi version");
+  const args = ["build", "-t", defaultImageName(root), "--build-arg", `PI_VERSION=${version}`];
+  if (process.getuid) args.push("--build-arg", `AGENT_UID=${process.getuid()}`);
+  if (process.getgid) args.push("--build-arg", `AGENT_GID=${process.getgid()}`);
+  const dockerfile = fs.readFileSync(".sandcastle/Dockerfile", "utf8");
+  if (!/^ARG PI_VERSION\b/m.test(dockerfile))
+    console.log("factory: note: .sandcastle/Dockerfile has no 'ARG PI_VERSION', so it installs the Pi version it names itself (see the factory's templates/Dockerfile)");
+  console.log(`factory: building ${defaultImageName(root)} with Pi ${version}`);
+  const { status } = spawnSync("docker", [...args, ".sandcastle"], { stdio: "inherit" });
   process.exit(status ?? 1);
+}
+
+// ~/.local/bin/factory must link to this repo's bin/factory: a link left
+// pointing at an old clone runs old code.
+function commandLink(): { ok: boolean; hint: string } {
+  const link = path.join(os.homedir(), ".local", "bin", "factory");
+  const want = path.join(REPO, "bin", "factory");
+  try {
+    const got = fs.realpathSync(link);
+    return { ok: got === fs.realpathSync(want), hint: `it runs ${tildify(got)}; run ${tildify(REPO)}/install` };
+  } catch {
+    return { ok: false, hint: `missing; run ${tildify(REPO)}/install` };
+  }
 }
 
 function doctor() {
@@ -130,11 +162,21 @@ function doctor() {
   };
   const quiet = (cmd: string, args: string[]) => spawnSync(cmd, args, { stdio: "ignore" }).status === 0;
 
-  line(fs.existsSync(path.join(FACTORY_DIR, "node_modules", "@ai-hero", "sandcastle")), "factory installed", `cd ${tildify(FACTORY_DIR)} && npm ci`);
+  line(fs.existsSync(path.join(REPO, "node_modules", "@ai-hero", "sandcastle")), "factory installed", `run ${tildify(REPO)}/install`);
+  const link = commandLink();
+  line(link.ok, `~/.local/bin/factory links to ${tildify(REPO)}`, link.hint);
   const dockerUp = quiet("docker", ["info"]);
   line(dockerUp, "Docker running", "start Docker Desktop");
   const image = defaultImageName(root);
-  if (dockerUp) line(quiet("docker", ["image", "inspect", image]), `image ${image} built`, "factory build");
+  const built = dockerUp && quiet("docker", ["image", "inspect", image]);
+  if (dockerUp) line(built, `image ${image} built`, "factory build");
+  if (built) {
+    // A warning, not a failure: a run still works on an older Pi.
+    const host = hostPi();
+    const inImage = spawnSync("docker", ["run", "--rm", "--entrypoint", "pi", image, "--version"], { encoding: "utf8" });
+    const got = inImage.status === 0 ? inImage.stdout.trim() || inImage.stderr.trim() : "unknown";
+    console.log(host && got === host ? `✓ Pi in the image matches the host: ${host}` : `! Pi in the image is ${got}, on the host ${host ?? "not found"}: factory build`);
+  }
   line(fs.existsSync(".sandcastle/factory.json"), ".sandcastle/factory.json present", "factory init");
   if (fs.existsSync(".sandcastle/factory.json")) {
     const s = readSettings();
@@ -143,7 +185,7 @@ function doctor() {
   const env = fs.existsSync(".sandcastle/.env") ? fs.readFileSync(".sandcastle/.env", "utf8") : "";
   const keyed = /^ANTHROPIC_API_KEY=\S+/m.test(env) || Boolean(process.env.ANTHROPIC_API_KEY);
   line(keyed, "ANTHROPIC_API_KEY in .sandcastle/.env or the environment", "add a separate, spend-capped key");
-  line(fs.existsSync(path.join(SKILLS, "code-review", "SKILL.md")), `skills to mount: ${tildify(SKILLS)}`, "code-review/SKILL.md missing");
+  line(Boolean(SKILLS), `skills to mount: ${SKILLS ? tildify(SKILLS) : tildify(SKILLS_HOME)}`, "code-review/SKILL.md missing; cd ~/dotfiles && stow agents");
   line(fs.existsSync("AGENTS.md"), "AGENTS.md present", "the runner reads the project's facts from it");
   // Untracked tickets and AGENTS.md are fine: a factory run keeps them local and copies them in.
   const dirty = git("status", "--porcelain")

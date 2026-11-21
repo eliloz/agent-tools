@@ -1,0 +1,27 @@
+#!/bin/sh
+# Set this repo up on this machine. Safe to rerun; rerun after moving the repo
+# or when package-lock.json changes. See README.md, "Setup on a new machine".
+set -eu
+repo=$(cd "$(dirname "$0")" && pwd -P)
+cd "$repo"
+
+for need in node npm pi; do
+  command -v "$need" >/dev/null || { echo "install: $need not found on PATH (dotfiles first: ~/dotfiles/README.md)" >&2; exit 1; }
+done
+
+echo "install: npm ci"
+npm ci --no-fund --no-audit
+
+mkdir -p "$HOME/.local/bin"
+for cmd in factory lab bench; do
+  ln -sf "$repo/bin/$cmd" "$HOME/.local/bin/$cmd"
+  echo "install: ~/.local/bin/$cmd -> $repo/bin/$cmd"
+done
+
+echo "install: pi install $repo"
+pi install "$repo"
+
+[ -e "$HOME/.agents/skills/code-review/SKILL.md" ] ||
+  echo "install: note: ~/.agents/skills/code-review is missing. The skills come from dotfiles: cd ~/dotfiles && stow agents"
+
+echo "install: done. From inside a git project: lab doctor, factory doctor"

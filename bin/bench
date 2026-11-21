@@ -1,3 +1,10 @@
 #!/bin/sh
 # bench: test a headless factory stage against saved cases (see `bench --help`). Shares the lab's engine.
-exec node "$HOME/.pi/agent/extensions/lab/bench.mjs" "$@"
+# Finds the repo by following the link it was started through (~/.local/bin/bench -> <repo>/bin/bench).
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in /*) self=$target ;; *) self=$(dirname "$self")/$target ;; esac
+done
+repo=$(cd "$(dirname "$self")/.." && pwd -P)
+exec node "$repo/lab/bench.mjs" "$@"

@@ -1,5 +1,11 @@
 #!/bin/sh
-# factory: run the flow's unattended stages in Docker (see ~/dotfiles/factory/README.md).
-dir="$HOME/dotfiles/factory"
-[ -x "$dir/node_modules/.bin/tsx" ] || { echo "factory: run 'cd $dir && npm ci' first" >&2; exit 1; }
-exec "$dir/node_modules/.bin/tsx" "$dir/src/cli.ts" "$@"
+# factory: run the flow's unattended stages in Docker (see factory/README.md).
+# Finds the repo by following the link it was started through (~/.local/bin/factory -> <repo>/bin/factory).
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in /*) self=$target ;; *) self=$(dirname "$self")/$target ;; esac
+done
+repo=$(cd "$(dirname "$self")/.." && pwd -P)
+[ -x "$repo/node_modules/.bin/tsx" ] || { echo "factory: run $repo/install first" >&2; exit 1; }
+exec "$repo/node_modules/.bin/tsx" "$repo/factory/src/cli.ts" "$@"

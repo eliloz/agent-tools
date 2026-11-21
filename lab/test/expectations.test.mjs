@@ -1,4 +1,4 @@
-// node --test ~/.pi/agent/extensions/lab/test/
+// npm test (from the repo's root)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

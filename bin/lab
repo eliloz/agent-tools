@@ -1,3 +1,10 @@
 #!/bin/sh
 # lab: the Herdr Lab command (see `lab --help`). Same engine as /lab in Pi.
-exec node "$HOME/.pi/agent/extensions/lab/cli.mjs" "$@"
+# Finds the repo by following the link it was started through (~/.local/bin/lab -> <repo>/bin/lab).
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in /*) self=$target ;; *) self=$(dirname "$self")/$target ;; esac
+done
+repo=$(cd "$(dirname "$self")/.." && pwd -P)
+exec node "$repo/lab/cli.mjs" "$@"

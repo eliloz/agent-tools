@@ -6,8 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { testTarget } from '../expectations.mjs';
 import { sidecarCommand, ownerInstructions, MARK, MAIN_TOOLS } from '../core.mjs';
-// /sidecar lives outside dotfiles (~/.pi/agent/extensions/sidecar), so it is imported by its installed path.
-const { parseArgs } = await import(path.join(os.homedir(), '.pi/agent/extensions/sidecar/pure/args.mjs'));
+const { parseArgs } = await import('../../extensions/sidecar/pure/args.mjs');
 
 const files = new Set(['lab-scenarios.md', 'checks.md']);
 const isFile = f => files.has(f);

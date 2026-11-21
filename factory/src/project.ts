@@ -9,9 +9,20 @@ import { z } from "zod/v4";
 export const FACTORY_DIR = path.resolve(import.meta.dirname, "..");
 export const PROMPTS = path.join(FACTORY_DIR, "prompts");
 export const TEMPLATES = path.join(FACTORY_DIR, "templates");
-// The global skills, from dotfiles itself: the stowed ~/.agents/skills holds
-// links into this folder, which would dangle inside a container.
-export const SKILLS = path.resolve(FACTORY_DIR, "..", "agents", ".agents", "skills");
+// The repo: node_modules and bin/ are at its root.
+export const REPO = path.resolve(FACTORY_DIR, "..");
+// The global skills, as installed in ~/.agents/skills. Stow links them there
+// file by file, and those links would dangle inside a container, so the mount
+// is the real folder behind them: follow code-review's SKILL.md and go up two.
+// Undefined when the skills are not installed; `skills()` says what to do.
+export const SKILLS_HOME = path.join(os.homedir(), ".agents", "skills");
+export const SKILLS: string | undefined = (() => {
+  try {
+    return path.resolve(fs.realpathSync(path.join(SKILLS_HOME, "code-review", "SKILL.md")), "..", "..");
+  } catch {
+    return undefined;
+  }
+})();
 
 export function fail(message: string): never {
   console.error(`factory: ${message}`);
@@ -59,10 +70,14 @@ export const checkList = (settings: Settings) =>
 
 // The runner: the project's image, with the global skills mounted read-only
 // where Pi looks for them.
+export const skills = (): string =>
+  SKILLS ??
+  fail(`no ${tildify(SKILLS_HOME)}/code-review/SKILL.md: install the skills first (cd ~/dotfiles && stow agents)`);
+
 export const runner = () =>
   docker({
     mounts: [
-      { hostPath: SKILLS, sandboxPath: "/home/agent/.agents/skills", readonly: true },
+      { hostPath: skills(), sandboxPath: "/home/agent/.agents/skills", readonly: true },
     ],
   });
 

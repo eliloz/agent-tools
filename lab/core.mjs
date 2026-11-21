@@ -185,7 +185,8 @@ export function carriedExtensions(project = process.cwd()) {
   const found = [];
   const file = c => [c, `${c}.ts`, `${c}.js`, path.join(c, 'index.ts'), path.join(c, 'index.js')].find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } });
   for (const name of CARRIED) {
-    const candidates = [path.join(project, '.pi', 'extensions', name), path.join(DAILY_PI, 'extensions', name)];
+    // The project's own, then this repo's (../extensions, beside the lab), then a copy in your Pi profile.
+    const candidates = [path.join(project, '.pi', 'extensions', name), path.join(HERE, '..', 'extensions', name), path.join(DAILY_PI, 'extensions', name)];
     for (const c of candidates) { const f = file(c); if (f) { found.push({ name, file: fs.realpathSync(f) }); break; } }
   }
   for (const extra of (process.env.LAB_EXTENSIONS || '').split(path.delimiter).filter(Boolean)) {
@@ -379,7 +380,7 @@ export async function startSidecarLab(o = {}, progress = () => {}) {
   const sidecarInstructions = instructions(loc.dir);
   if (!sidecarInstructions) throw Error(`${name} has no sidecar.md yet. Write ${path.relative(project, loc.sidecarFile)} with a "## Instructions" section first (or run /lab new ${name}).`);
   const sidecarExt = carriedExtensions(project).find(t => t.name === 'sidecar');
-  if (!sidecarExt) throw Error('/sidecar was not found (project .pi/extensions, ~/.pi/agent/extensions or its git package), so the lab cannot open the sidecar.');
+  if (!sidecarExt) throw Error(`/sidecar was not found (project .pi/extensions, ${path.join(HERE, '..', 'extensions')} or ~/.pi/agent/extensions), so the lab cannot open the sidecar.`);
   const model = o.model || defaultModel();
   if (!model) throw Error('No model given and no default model in your Pi settings. Pass --model provider/id');
   need('hc'); need('herdr-app'); need('pi');
@@ -1079,6 +1080,13 @@ export function doctor(project = process.cwd()) {
   add('workspace', 'Herdr.app', () => { const s = sourceApp(); return `${s} ${plist(path.join(s, 'Contents/Info.plist'), 'CFBundleShortVersionString').stdout.trim()}`; });
   add('workspace', 'Herdr Lab app copy', () => fs.existsSync(APP_CACHE) && fs.readdirSync(APP_CACHE).length ? `cached: ${fs.readdirSync(APP_CACHE).join(', ')}` : 'made on first run (about a minute)');
   add('workspace', 'open --env', () => { const v = Number(os.release().split('.')[0]); if (v < 22) throw Error('macOS 13 or later is needed for open --env'); return 'supported'; });
+  // A link left pointing at an old clone runs old code. Not a failure for /lab in Pi, which needs no link.
+  for (const cmd of ['lab', 'bench']) add('workspace', `~/.local/bin/${cmd}`, () => {
+    const link = path.join(os.homedir(), '.local', 'bin', cmd), want = path.join(HERE, '..', 'bin', cmd), install = path.join(HERE, '..', 'install');
+    let got; try { got = fs.realpathSync(link); } catch { throw Error(`missing; run ${install}`); }
+    if (got !== fs.realpathSync(want)) throw Error(`runs ${got}, not this repo; run ${install}`);
+    return `→ ${got}`;
+  }, true);
   add('harness', 'pi', () => exec(need('pi'), ['--version']).trim());
   add('harness', 'model logins', () => { if (!fs.existsSync(path.join(DAILY_PI, 'auth.json'))) throw Error(`no auth.json in ${DAILY_PI}; run /login in Pi`); return `${path.join(DAILY_PI, 'auth.json')} (linked, never copied)`; });
   add('harness', 'default model', () => { const m = defaultModel(); if (!m) throw Error('none: set LAB_MODEL or a Pi default, or pass --model provider/id'); return `${m} (${process.env.LAB_MODEL ? 'LAB_MODEL' : 'your Pi default; set LAB_MODEL for a cheaper lab model'})`; });

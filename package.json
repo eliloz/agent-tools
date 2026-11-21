@@ -1,13 +1,27 @@
 {
-  "name": "dotfiles-pi",
+  "name": "agent-tools",
   "private": true,
   "type": "module",
+  "description": "The factory, the lab and bench, and the Pi commands /split, /sidecar and /lab. See README.md.",
   "scripts": {
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --test lab/test/*.test.mjs extensions/sidecar/test/*.test.mjs"
+  },
+  "pi": {
+    "extensions": [
+      "./lab/index.ts",
+      "./extensions/split/index.ts",
+      "./extensions/sidecar/index.ts"
+    ]
+  },
+  "dependencies": {
+    "@ai-hero/sandcastle": "0.14.0",
+    "tsx": "4.23.13",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.5.2",
-    "@types/node": "^22",
-    "typescript": "^5.6"
+    "@types/node": "22.18.0",
+    "typescript": "5.9.2"
   }
 }
