@@ -303,9 +303,9 @@ git merge agent/&lt;feature&gt;                                          # step 
 <ol>
   <li><code>cd</code> into it and run <code>lab doctor</code>. It must be a git repository.</li>
   <li>Nothing to install for the skills: every session on this Mac already has them.</li>
-  <li>Run <code>/setup-matt-pocock-skills</code>. It writes the tracker and glossary sections of <code>AGENTS.md</code>. Choose the local tracker unless the project needs GitHub issues.</li>
-  <li>Put the project's other facts in <code>AGENTS.md</code>: commands, conventions, where behaviour goes, where the coding standards are. A skill says how to do a job. The project's facts go here, not into a skill or a prompt.</li>
-  <li>Add <code>.agents/skill-tests/*/reports/</code> and <code>sidecars/*/reports/</code> to <code>.gitignore</code>.</li>
+  <li>Nothing to set up for the tracker either. Where specs and tickets go is set once for this Mac, in <code>~/.pi/agent/AGENTS.md</code> (from dotfiles; Claude Code reads the same file as <code>~/.claude/CLAUDE.md</code>): local Markdown under <code>.scratch/</code>, rules in <code>~/.agents/issue-tracker.md</code>. A project that tracks work elsewhere says so in its own <code>AGENTS.md</code>.</li>
+  <li>Put the project's facts in <code>AGENTS.md</code> by hand and commit it: commands, conventions, where behaviour goes, where the coding standards are. A skill says how to do a job. The project's facts go here, not into a skill or a prompt.</li>
+  <li>Add <code>.agents/skill-tests/*/reports/</code> and <code>sidecars/*/reports/</code> to <code>.gitignore</code>. In a team's repo, add <code>.agents/skill-tests/</code> and <code>sidecars/</code> to <code>.git/info/exclude</code> instead, so nothing of yours is committed.</li>
   <li>For the factory: <code>factory init</code> (<code>factory init --local</code> in a team's repo, so nothing of the factory is committed), then edit <code>.sandcastle/Dockerfile</code> for the toolchain and <code>.sandcastle/factory.json</code> for the setup command and the Checks.</li>
   <li>Create <code>.sandcastle/.env</code> with a separate, spend-capped key.</li>
   <li>With Docker Desktop running: <code>factory build</code>, <code>factory doctor</code>, <code>factory smoke</code>.</li>
@@ -321,14 +321,13 @@ git merge agent/&lt;feature&gt;                                          # step 
 
 <div class="tool" id="t-skills">
 <h3>Skills</h3>
-<h4>What it is</h4><p>Thirteen prompts that Main follows when you call them by name. Twelve are Matt Pocock's, from his course project. One, <code>test-skill</code>, is mine.</p>
+<h4>What it is</h4><p>Twelve prompts that Main follows when you call them by name. Eleven are Matt Pocock's, from his course project. One, <code>test-skill</code>, is mine.</p>
 <h4>What it's for</h4><p>The stages at the keyboard: grill, spec, tickets. The same skills also drive the factory's stages: implement and review.</p>
 <h4>Who calls whom</h4>
 <div class="chain"><span class="s">grill-with-docs</span><i>→</i><span class="s mod">grilling</span><i>+</i><span class="s">domain-modeling</span></div>
 <div class="chain"><span class="s mod">to-spec</span><i>then</i><span class="s">to-tickets</span></div>
 <div class="chain"><span class="s">implement</span><i>→</i><span class="s">tdd</span><i>→</i><span class="s">codebase-design</span><i>, and</i><span class="s">implement</span><i>→</i><span class="s">code-review</span></div>
 <div class="chain"><span class="s">retro</span><i>→</i><span class="s">writing-for-agents</span></div>
-<div class="chain"><span class="s">setup-matt-pocock-skills</span><i>sets a project up for the others</i></div>
 <div class="chain"><span class="s mine">test-skill</span><i>tests the others</i> <span class="s mod">modified</span><i>= carries one proven sentence</i></div>
 <div class="tw"><table>
 <tr><th>Skill</th><th>Role</th></tr>
@@ -343,7 +342,6 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td><code>codebase-design</code></td><td>Called by <code>tdd</code></td></tr>
 <tr><td><code>retro</code></td><td>After a session: what went wrong. Calls <code>writing-for-agents</code></td></tr>
 <tr><td><code>writing-for-agents</code></td><td>Called by <code>retro</code></td></tr>
-<tr><td><code>setup-matt-pocock-skills</code></td><td>Sets a project up for the others: tracker, labels, glossary pointer</td></tr>
 <tr><td><code>test-skill</code></td><td>Mine. Tests the others</td></tr>
 </table></div>
 <h4>The two modified skills</h4>
@@ -729,7 +727,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <dl id="glist"></dl>
 </section>
 
-<footer>Checked against agent-tools at <code>5934ed8</code>, <code>~/dotfiles</code> at <code>b00e252</code>, and the plan on 2026-11-21.</footer>
+<footer>Checked against agent-tools at <code>100d4e0</code>, <code>~/dotfiles</code> at <code>96589cb</code>, and the plan on 2026-11-30.</footer>
 </main>
 </div>
 <div id="tip" role="tooltip"></div>
