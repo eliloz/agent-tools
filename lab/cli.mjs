@@ -5,16 +5,14 @@ import path from 'node:path';
 import * as core from './core.mjs';
 import { help } from './help.mjs';
 import { testTarget } from './expectations.mjs';
-import { headline, runsSummary } from './report.mjs';
-import { projectSidecars, latestReport, latestSkillReport } from './sidecars.mjs';
+import { headline, runsSummary, latestSkillReport } from './report.mjs';
 
 function parse(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--with' || a.startsWith('--with=')) throw Error('--with is gone: /split and /sidecar carry over into the lab by themselves; add others with LAB_EXTENSIONS=path:path');
+    if (a === '--with' || a.startsWith('--with=')) throw Error('--with is gone: /split carries over into the lab by itself; add others with LAB_EXTENSIONS=path:path');
     else if (a === '--model') o.model = argv[++i];
-    else if (a === '--sidecar-model') o.sidecarModel = argv[++i];
     else if (a === '--tester-model') o.testerModel = argv[++i];
     else if (a === '--run') o.run = argv[++i];
     else if (a === '--seconds') o.seconds = Number(argv[++i]);
@@ -87,16 +85,17 @@ const isFile = f => { try { return fs.statSync(f).isFile(); } catch { return fal
  * lab test                        every scenario in ./lab-scenarios.md
  * lab test FILE [N|first|words]   one scenario from FILE (none: all of them)
  * lab test "plain words"          one scenario described in words
+ * lab test skill <name>           one skill against its expectations (labCmd)
  * Each scenario runs in its own lab, which is stopped afterwards (unless --keep).
  */
 async function testCmd(o) {
   const t = testTarget(o._, isFile);
-  if (o.runs && t.kind !== 'sidecar' && t.kind !== 'skill') throw Error('--runs is for a sidecar or a skill: lab test <Sidecar> --runs N, lab test skill <name> --runs N');
-  if (t.kind === 'sidecar' || t.kind === 'skill') return o.runs > 1 ? labRuns(o, t) : (await labCmd(o, t)).code;
+  if (o.runs && t.kind !== 'skill') throw Error('--runs is for a skill test: lab test skill <name> --runs N');
+  if (t.kind === 'skill') return o.runs > 1 ? labRuns(o, t) : (await labCmd(o, t)).code;
   let file, scenarios;
   if (t.kind === 'scenarios') {
     file = t.file || DEFAULT_FILE;
-    if (!isFile(file)) throw Error(`No ${DEFAULT_FILE} here. Give a file (lab test FILE 1), a sidecar (lab test critic) or the steps in words (lab test "Open a pane. Run ls.")`);
+    if (!isFile(file)) throw Error(`No ${DEFAULT_FILE} here. Give a file (lab test FILE 1), a skill (lab test skill grilling) or the steps in words (lab test "Open a pane. Run ls.")`);
     scenarios = core.pickScenario(core.parseScenarios(fs.readFileSync(file, 'utf8')), t.pick);
   } else scenarios = core.pickScenario(core.parseScenarios(t.text));
   if (scenarios.length > 1) progress(`${scenarios.length} scenarios from ${file}, one lab each`);
@@ -109,29 +108,23 @@ async function testCmd(o) {
 }
 
 /**
- * lab test <Sidecar> / lab test skill <name>: open the lab (Main, Before, the sidecar if any, then the Tester).
+ * lab test skill <name>: open the lab (Main with the skill, Before, then the Tester).
  * It stays open for you to look. With --wait: block until the Tester has written its report, print the verdicts,
- * then stop the lab (--keep: leave it open). t = { kind: 'sidecar' | 'skill', name }.
+ * then stop the lab (--keep: leave it open). t = { kind: 'skill', name, selftest? }.
  * Returns { code, res }: the exit code and the run's results.
  */
 async function labCmd(o, t) {
   const onSignal = stopOnSignal(o.wait ? o : {}); // Ctrl-C while it opens (or waits) stops the lab
   // "· run <id>" lets /lab in Pi follow the run (widget, result message) while the lab is still opening.
   const onId = lab => { onSignal(lab); progress(`run ${lab}`); };
-  const skill = t.kind === 'skill';
-  const id = skill
-    ? await core.startSkillLab({ name: t.name, selftest: t.selftest, model: o.model, testerModel: o.testerModel, behind: o.behind, onId }, progress)
-    : await core.startSidecarLab({ name: t.name, model: o.model, sidecarModel: o.sidecarModel, testerModel: o.testerModel, behind: o.behind, onId }, progress);
+  const id = await core.startSkillLab({ name: t.name, selftest: t.selftest, model: o.model, testerModel: o.testerModel, behind: o.behind, onId }, progress);
   const r = core.readRun(id);
-  const label = skill ? `skill ${r.skill}` : r.sidecar;
-  console.log([`Lab ${id} for ${label}: ${r.phase === 'testing' ? 'the Tester is running' : 'open up to the Tester (not built yet)'}`,
+  const label = `skill ${r.skill}`;
+  console.log([`Lab ${id} for ${label}: the Tester is running`,
     `Panes: ${core.panes(id).map(p => `${p.name} (${p.terminal})`).join(', ')}`,
-    ...(skill
-      ? [`Models: Main ${r.model} · Tester ${r.testerModel}`, `Skill text: ${core.originText(r.origin).replace(/\`/g, '')}`, `Skill staged for Main: ${r.skillFiles.copied.join(', ')}`,
-        `Main's tools: ${r.mainTools}${/(^|,)bash(,|$)/.test(r.mainTools) ? '  ⚠ bash: Main can run commands (no GitHub or GitLab login in the lab, but anything else on this Mac)' : ''}`,
-        `Tracker: local Markdown in .scratch/ (lab default; the project's own tracker file is ${r.tracker?.project})`]
-      : [`Models: Main ${r.model} · ${r.sidecar} ${r.sidecarModel} · Tester ${r.testerModel}`,
-        `${r.sidecar}'s instructions arrived whole: ${r.instructionsArrived ? 'yes' : 'no'} (${r.instructionsChars} characters)`]),
+    `Models: Main ${r.model} · Tester ${r.testerModel}`, `Skill text: ${core.originText(r.origin).replace(/\`/g, '')}`, `Skill staged for Main: ${r.skillFiles.copied.join(', ')}`,
+    `Main's tools: ${r.mainTools}${/(^|,)bash(,|$)/.test(r.mainTools) ? '  ⚠ bash: Main can run commands (no GitHub or GitLab login in the lab, but anything else on this Mac)' : ''}`,
+    `Tracker: local Markdown in .scratch/ (lab default; the project's own tracker file is ${r.tracker?.project})`,
     ...(o.wait ? [] : [`Close it with: lab stop ${id}`])].join('\n'));
   if (!o.wait || r.phase !== 'testing') return { code: 0 };
   const res = await waitForTester(id, o.seconds || 900);
@@ -147,7 +140,7 @@ async function labCmd(o, t) {
 }
 
 /**
- * lab test <Sidecar> --runs N, lab test skill <name> --runs N: the same test N times, one lab after another,
+ * lab test skill <name> --runs N: the same test N times, one lab after another,
  * each stopped when it ends. One pass says little on a small model; this prints how often each expectation passed.
  * Exit 0 only when every run passed; 2 when a run could not finish.
  */
@@ -159,7 +152,7 @@ async function labRuns(o, t) {
     runs.push(await labCmd({ ...o, wait: true }, t));
     if (runs.at(-1).code === 2 && !runs.at(-1).res?.items) break; // the lab itself could not run: more runs would not help
   }
-  console.log(runsSummary(t.kind === 'skill' ? `Skill ${t.name}` : t.name, runs, o.runs));
+  console.log(runsSummary(`Skill ${t.name}`, runs, o.runs));
   return Math.max(...runs.map(r => r.code));
 }
 
@@ -232,15 +225,13 @@ async function main(argv) {
       for (const id of ids) console.log(await stopText(id));
       return 0;
     }
-    case 'sidecars': { const a = projectSidecars(process.cwd()); console.log(o.json ? JSON.stringify(a) : a.length ? a.join('\n') : 'No sidecars with expectations here (sidecars/<name>/expectations.md).'); return 0; }
     case 'report': {
-      const skill = o._[0] === 'skill' && o._.length === 2, name = skill ? o._[1] : o._[0];
-      if (!name) throw Error('lab report <Sidecar>, or lab report skill <name>');
-      const f = skill ? latestSkillReport(process.cwd(), name) : latestReport(process.cwd(), name);
-      if (!f) { console.log(`No reports for ${skill ? `the ${name} skill` : name} yet. Run: lab test ${skill ? 'skill ' : ''}${name}`); return 1; }
+      const name = o._[0] === 'skill' && o._.length === 2 ? o._[1] : undefined;
+      if (!name) throw Error('lab report skill <name>');
+      const f = latestSkillReport(process.cwd(), name);
+      if (!f) { console.log(`No reports for the ${name} skill yet. Run: lab test skill ${name}`); return 1; }
       console.log(o.json ? JSON.stringify({ report: f }) : `${fs.readFileSync(f, 'utf8').trimEnd()}\n\n${f}`); return 0;
     }
-    case 'new': throw Error('lab new runs inside Pi: it interviews you in the conversation. Type /lab new <Sidecar> there.');
     case 'leftovers': { const l = core.leftovers(o._[0]); console.log(o.json ? JSON.stringify(l, null, 2) : leftoverText(l)); return 0; }
     case 'clean': console.log(core.clean()); return 0;
     default: throw Error(`Unknown command "${cmd}". Run lab --help`);

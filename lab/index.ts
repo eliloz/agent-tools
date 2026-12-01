@@ -1,22 +1,20 @@
 /**
- * /lab and the `lab` tool: grow and test sidecars, and run scenarios, in a private Herdr Lab window.
+ * /lab and the `lab` tool: test skills, and run scenarios, in a private Herdr Lab window.
  * Modelled on herdr-pi-lab (0.5.0).
  *
  * Starting and stopping labs goes through cli.mjs (also the `lab` shell command), so Pi and a shell run the
  * same code. Following a run (widget, result message, `wait`) reads the lab's own files through core.mjs.
  *
- *   /lab new <Sidecar> [instructions]   sends new-sidecar.md into this conversation: interview, expectations (your OK),
- *                            sidecar.md, then the lab through the `lab` tool
- *   /lab test <Sidecar>        returns at once; a checklist widget follows the run and the result arrives
+ *   /lab test skill <name>   returns at once; a checklist widget follows the run and the result arrives
  *                            as a message here. The lab stays open; /lab stop closes it
- *   /lab report <Sidecar>      the latest report
+ *   /lab report skill <name> the latest report
  *   /lab test FILE [N]       a scenario from lab-scenarios.md
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { realpathSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Markdown, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Markdown } from "@earendil-works/pi-tui";
 import { getMarkdownTheme, type ExtensionAPI, type ExtensionCommandContext, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 // @ts-ignore: plain ESM shared with the `lab` shell command
@@ -24,18 +22,15 @@ import { ARG_HINT, completions, help } from "./help.mjs";
 // @ts-ignore
 import * as core from "./core.mjs";
 // @ts-ignore
-import { FORMAT, NAME, testTarget } from "./expectations.mjs";
+import { FORMAT, testTarget, testedSkills } from "./expectations.mjs";
 // @ts-ignore
-import { headline } from "./report.mjs";
-// @ts-ignore
-import { latestReport, newSidecarBrief, projectSidecars, reportExcerpt } from "./sidecars.mjs";
+import { headline, latestSkillReport, reportExcerpt } from "./report.mjs";
 
 const CLI = path.join(path.dirname(realpathSync(fileURLToPath(import.meta.url))), "cli.mjs");
 const MSG = "lab-result";
-const NEW = "lab-new";
 const WIDGET = "lab";
 const MARK: Record<string, string> = { pass: "✓", fail: "✗", running: "◐", pending: "○" };
-const VALUE_FLAGS = new Set(["--model", "--sidecar-model", "--tester-model", "--seconds", "--run", "--runs"]);
+const VALUE_FLAGS = new Set(["--model", "--tester-model", "--seconds", "--run", "--runs"]);
 
 /** Shell-like split: "quoted words" stay one argument. */
 export function tokenize(s: string): string[] {
@@ -75,7 +70,7 @@ const runIdOf = (line: string) => /^run (lab-[0-9a-f]{6})$/.exec(line)?.[1];
 
 /** The finished run as Markdown: headline, one line per expectation, the report path. */
 function resultMessage(project: string, r: any, s: any) {
-	return [`**Lab · ${r.sidecar}: ${headline(s)}**`, "",
+	return [`**Lab · skill ${r.skill}: ${headline(s)}**`, "",
 		...s.items.map((i: any) => `${MARK[i.verdict] ?? "○"} ${i.id} · ${i.title}${i.verdict === "fail" && i.reason ? ` — ${i.reason}` : ""}`), "",
 		`Report: \`${path.relative(project, s.report)}\``, "The lab is still open for you to look. `/lab stop` closes it."].join("\n");
 }
@@ -103,27 +98,12 @@ export default function (pi: ExtensionAPI) {
 		const md = new Markdown(String(msg.content), opts.outputPad ?? 1, 0, getMarkdownTheme());
 		return { invalidate() { md.invalidate(); }, render(w: number) { return md.render(w); } };
 	});
-	// /lab new: one line, the full brief on expand (ctrl+o).
-	pi.registerMessageRenderer(NEW, (msg: any, opts: any, theme: any) => {
-		const pad = opts.outputPad ?? 1, d = msg.details || {};
-		const head = theme.fg("accent", theme.bold(`Lab · grow ${d.name}`)) + theme.fg("dim", d.kept ? "  ·  expectations kept as they are" : "");
-		if (opts.expanded) {
-			const md = new Markdown(String(msg.content), pad, 0, getMarkdownTheme());
-			return { invalidate() { md.invalidate(); }, render(w: number) { return [truncateToWidth(" ".repeat(pad) + head, w), ...md.render(w)]; } };
-		}
-		return { invalidate() {}, render(width: number) {
-			const instructions = d.instructions ? wrapTextWithAnsi(theme.fg("muted", `“${d.instructions}”`), Math.max(1, width - pad * 2)) : [];
-			const steps = theme.fg("dim", (d.kept ? "" : "interview → expectations (your OK) → ") + "sidecar.md → lab → report   (ctrl+o: full brief)");
-			return [head, ...instructions, steps].map((l: string) => truncateToWidth(" ".repeat(pad) + l, width));
-		} };
-	});
-
 	const busy = () => { try { return ui?.isIdle() === false; } catch { return false; } };
 	const say = (text: string) => pi.sendMessage({ customType: MSG, content: text, display: true }, busy() ? { deliverAs: "followUp" } : undefined);
 	const setWidget = (lines?: string[]) => { try { if (ui?.hasUI) ui.ui.setWidget(WIDGET, lines); } catch {} };
 
 	/**
-	 * Follow a sidecar lab: the checklist in a widget; when the Tester has written its report, the result as a
+	 * Follow a skill test: the checklist in a widget; when the Tester has written its report, the result as a
 	 * message (only for runs started with /lab test: a run the model started is reported through `wait`).
 	 */
 	function watch(id: string, project: string, announce: boolean, step = () => "") {
@@ -132,7 +112,8 @@ export default function (pi: ExtensionAPI) {
 			const r = core.readRun(id), s = core.readResults(id);
 			if (!r || r.phase === "failed") { clearInterval(t); watching.delete(id); setWidget(undefined); return; }
 			const c = core.tally(s);
-			const head = s?.report ? `Lab · ${r.sidecar} · ${headline(s)}` : r.phase === "testing" ? `Lab · ${r.sidecar} · Tester checking ${c.pass + c.fail}/${c.total}` : `Lab · ${r.sidecar} · ${step() || r.phase}`;
+			const name = `skill ${r.skill}`;
+			const head = s?.report ? `Lab · ${name} · ${headline(s)}` : r.phase === "testing" ? `Lab · ${name} · Tester checking ${c.pass + c.fail}/${c.total}` : `Lab · ${name} · ${step() || r.phase}`;
 			setWidget([head, ...(s?.items || []).map((i: any) => `  ${MARK[i.verdict || (i.running ? "running" : "pending")]} ${i.id} · ${i.title}`)]);
 			if (s?.report) {
 				clearInterval(t); watching.delete(id);
@@ -146,14 +127,14 @@ export default function (pi: ExtensionAPI) {
 		tick();
 	}
 
-	/** cli.mjs `test <Sidecar>`: opens the lab up to the Tester and exits. Pi passes this conversation's model unless LAB_MODEL or --model says otherwise. */
-	function sidecarArgs(name: string, flags: string[], ctx: ExtensionContext) {
-		const argv = ["test", name, ...flags];
+	/** cli.mjs `test skill <name>`: opens the lab up to the Tester and exits. Pi passes this conversation's model unless LAB_MODEL or --model says otherwise. */
+	function skillArgs(name: string, flags: string[], ctx: ExtensionContext) {
+		const argv = ["test", "skill", name, ...flags];
 		if (!argv.includes("--model") && !process.env.LAB_MODEL && ctx.model) argv.push("--model", `${ctx.model.provider}/${ctx.model.id}`);
 		return argv;
 	}
 
-	async function startSidecar(argv: string[], ctx: ExtensionContext, announce: boolean, onLine: (l: string) => void = () => {}, onSpawn?: (c: ChildProcess) => void) {
+	async function startSkillTest(argv: string[], ctx: ExtensionContext, announce: boolean, onLine: (l: string) => void = () => {}, onSpawn?: (c: ChildProcess) => void) {
 		let id: string | undefined, last = "";
 		const r = await runCli(argv, ctx.cwd, (l) => {
 			const hit = runIdOf(l);
@@ -165,8 +146,8 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerCommand("lab", {
 		// pi 1.5.2 drops argumentHint for extension commands, so the hint leads the description.
-		description: `${ARG_HINT}  Herdr Lab: grow and test sidecars in a private window`,
-		getArgumentCompletions: (prefix: string) => completions(prefix, () => (ui ? projectSidecars(ui.cwd) : [])),
+		description: `${ARG_HINT}  Herdr Lab: test skills in a private window`,
+		getArgumentCompletions: (prefix: string) => completions(prefix, () => (ui ? testedSkills(ui.cwd) : [])),
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			ui = ctx;
 			const argv = tokenize(args.trim());
@@ -174,46 +155,36 @@ export default function (pi: ExtensionAPI) {
 			try {
 				if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") return ctx.ui.notify(help("/lab"), "info");
 
-				if (cmd === "new") {
-					const name = argv[1];
-					if (!name || !NAME.test(name)) throw Error("Name the sidecar in one word, e.g. /lab new Critic [what it should do]");
-					if (!ctx.isIdle()) throw Error("Wait for this turn to finish, then run /lab new again.");
-					const instructionsText = argv.slice(2).join(" ") || undefined;
-					const kept = projectSidecars(ctx.cwd).some((a: string) => a.toLowerCase() === name.toLowerCase());
-					const Name = name.charAt(0).toUpperCase() + name.slice(1);
-					pi.sendMessage({ customType: NEW, content: newSidecarBrief(ctx.cwd, name, instructionsText), display: true, details: { name: Name, instructions: instructionsText, kept } }, { triggerTurn: true });
-					return;
-				}
-
 				if (cmd === "report") {
-					const name = argv[1];
-					if (!name) throw Error("Which sidecar? e.g. /lab report Critic");
-					const f = latestReport(ctx.cwd, name);
-					if (!f) return ctx.ui.notify(`No reports for ${name} yet. Run /lab test ${name}.`, "warning");
+					const name = argv[1] === "skill" ? argv[2] : undefined;
+					if (!name) throw Error("Which skill? e.g. /lab report skill grilling");
+					const f = latestSkillReport(ctx.cwd, name);
+					if (!f) return ctx.ui.notify(`No reports for the ${name} skill yet. Run /lab test skill ${name}.`, "warning");
 					say(`${reportExcerpt(readFileSync(f, "utf8"))}\n\nFull report: \`${path.relative(ctx.cwd, f)}\``);
 					return;
 				}
 
 				if (cmd === "list") {
-					const sidecars = projectSidecars(ctx.cwd);
+					const skills = testedSkills(ctx.cwd);
 					const labs = core.list().map((l: any) => {
 						const r = core.readRun(l.id) || {}, s = core.readResults(l.id);
-						const what = r.kind === "sidecar" ? `${r.sidecar}: ${s?.report ? headline(s) : l.phase}` : l.phase;
+						const what = r.kind === "skill" ? `skill ${r.skill}: ${s?.report ? headline(s) : l.phase}` : l.phase;
 						return `${l.id}  ${l.core === "running" ? "open" : "stopped"}  ${what}  ${l.project ?? ""}`;
 					});
-					return ctx.ui.notify([`Sidecars with expectations here: ${sidecars.join(", ") || "none yet (try /lab new Critic)"}`,
+					return ctx.ui.notify([`Skills with tests here: ${skills.join(", ") || "none yet (the test-skill skill writes them)"}`,
 						labs.length ? "Labs on this computer:" : "No labs on this computer.", ...labs].join("\n"), "info");
 				}
 
 				if (cmd === "test" || cmd === "run" || cmd === "start") {
-					if (argv.includes("--runs")) return ctx.ui.notify("--runs waits for every run, so it belongs in a shell: lab test <Sidecar> --runs 3", "warning");
+					if (argv.includes("--runs")) return ctx.ui.notify("--runs waits for every run, so it belongs in a shell: lab test skill <name> --runs 5", "warning");
 					if (starting) return ctx.ui.notify("A lab from this conversation is still opening; wait, or /lab stop", "warning");
 					const target = cmd === "start" ? undefined : testTarget(positionals(argv.slice(1)), isFileIn(ctx.cwd));
 					starting = true;
-					if (target?.kind === "sidecar") {
+					if (target?.kind === "skill") {
+						if (!target.name) { starting = false; throw Error("Which skill? e.g. /lab test skill grilling"); }
 						// Returns once the Tester is running; the widget follows the run and the result arrives as a message.
-						ctx.ui.notify(`Opening a lab for ${target.name.charAt(0).toUpperCase() + target.name.slice(1)}. The widget follows it; the result arrives here.`, "info");
-						startSidecar(sidecarArgs(target.name, argv.slice(2), ctx), ctx, true)
+						ctx.ui.notify(`Opening a lab for the ${target.name} skill. The widget follows it; the result arrives here.`, "info");
+						startSkillTest(skillArgs(target.name, argv.slice(3), ctx), ctx, true)
 							.then(({ id, code, text }) => {
 								if (code !== 0) { setWidget(undefined); ctx.ui.notify(text || `lab exited ${code}`, "error"); }
 								else if (!id) ctx.ui.notify(text, "info");
@@ -228,7 +199,7 @@ export default function (pi: ExtensionAPI) {
 					return;
 				}
 
-				if (!["doctor", "stop", "leftovers", "sidecars"].includes(cmd)) throw Error(`Unknown command "${cmd}". Run /lab --help`);
+				if (!["doctor", "stop", "leftovers"].includes(cmd)) throw Error(`Unknown command "${cmd}". Run /lab --help`);
 				const r = await runCli(argv, ctx.cwd, () => {});
 				if (cmd === "stop") { for (const t of watching.values()) clearInterval(t); watching.clear(); setWidget(undefined); }
 				ctx.ui.notify(resultText(r), r.code === 0 ? "info" : "error");
@@ -246,17 +217,16 @@ export default function (pi: ExtensionAPI) {
 		name: "lab",
 		label: "Herdr Lab",
 		description:
-			'Black-box test a sidecar, or run a scenario, in a private Herdr Lab window with a copy of this project. ' +
-			'Sidecars: test {sidecar, model?, sidecarModel?, testerModel?, behind?} opens the lab (guest Main, the sidecar via /sidecar with only its Instructions, a black-box Tester) and returns a run ID once the Tester runs; a start is not a result: then call wait {run, seconds?} (default 600) until it returns finished, with every verdict and its screen quotes and the report path. status {run}; report {sidecar} (latest report); sidecars (sidecars here with expectations). Expectations live in sidecars/<sidecar>/expectations.md (format in help). ' +
+			'Black-box test a skill, or run a scenario, in a private Herdr Lab window with a copy of this project. ' +
+			'Skills: test {skill, model?, testerModel?, behind?} opens the lab (guest Main with only that skill, a black-box Tester) and returns a run ID once the Tester runs; a start is not a result: then call wait {run, seconds?} (default 600) until it returns finished, with every verdict and its screen quotes and the report path. status {run}; report {skill} (the latest report); skills (the skills with tests here). ' +
 			'Scenarios: when asked to "use the lab" to run a scenario (or a "check" from lab-scenarios.md), call scenario {file?, pick?, say?, behind?, model?}: from lab-scenarios.md (pick: a number, "first", or words such as "/split"; none runs them all) or in plain words (say); it waits and returns every step as "I tried X, expected Y, got Z" with ✓ or ✗ and a quote, then closes the lab. ' +
 			"Report results to the person as they came back; never restate a failure as a pass. Other actions: help; doctor; list (labs on this computer); stop {run?} (default the latest).",
 		parameters: Type.Object({
-			action: Type.Union(["test", "wait", "status", "report", "sidecars", "scenario", "doctor", "list", "stop", "help"].map((v) => Type.Literal(v))),
-			sidecar: Type.Optional(Type.String({ description: "For test and report: the sidecar's name, as in sidecars/<name>/." })),
+			action: Type.Union(["test", "wait", "status", "report", "skills", "scenario", "doctor", "list", "stop", "help"].map((v) => Type.Literal(v))),
+			skill: Type.Optional(Type.String({ description: "For test and report: the skill's name, as in .agents/skill-tests/<name>/." })),
 			run: Type.Optional(Type.String({ description: "For wait, status and stop: the lab ID (lab-xxxxxx); stop also takes all." })),
 			seconds: Type.Optional(Type.Integer({ minimum: 5, maximum: 1800, description: "For wait: how long to wait before returning (default 600)." })),
 			model: Type.Optional(Type.String({ description: "provider/id for guest Main, the Tester and a scenario's Tester. Default: LAB_MODEL, else this conversation's model." })),
-			sidecarModel: Type.Optional(Type.String({ description: "For test: the sidecar's model. Default: fast." })),
 			testerModel: Type.Optional(Type.String({ description: "For test: the Tester's model. Default: model." })),
 			behind: Type.Optional(Type.Boolean({ description: "Open the lab window behind the person's windows." })),
 			file: Type.Optional(Type.String({ description: "For scenario: the scenarios file; default lab-scenarios.md." })),
@@ -267,23 +237,23 @@ export default function (pi: ExtensionAPI) {
 			ui = ctx;
 			switch (p.action) {
 				case "help": return text(`${help("/lab")}\n\nExpectations format:\n${FORMAT}`);
-				case "sidecars": return json({ sidecars: projectSidecars(ctx.cwd) });
+				case "skills": return json({ skills: testedSkills(ctx.cwd) });
 				case "report": {
-					if (!p.sidecar) throw Error("report needs sidecar.");
-					const f = latestReport(ctx.cwd, p.sidecar);
-					return text(f ? `${readFileSync(f, "utf8")}\n\n(${path.relative(ctx.cwd, f)})` : `No reports for ${p.sidecar} yet.`);
+					if (!p.skill) throw Error("report needs skill.");
+					const f = latestSkillReport(ctx.cwd, p.skill);
+					return text(f ? `${readFileSync(f, "utf8")}\n\n(${path.relative(ctx.cwd, f)})` : `No reports for the ${p.skill} skill yet.`);
 				}
 				case "test": {
-					if (!p.sidecar) throw Error("test needs sidecar.");
-					const flags = [...(p.model ? ["--model", p.model] : []), ...(p.sidecarModel ? ["--sidecar-model", p.sidecarModel] : []),
+					if (!p.skill) throw Error("test needs skill.");
+					const flags = [...(p.model ? ["--model", p.model] : []),
 						...(p.testerModel ? ["--tester-model", p.testerModel] : []), ...(p.behind ? ["--behind"] : [])];
 					let child: ChildProcess | undefined;
 					const abort = () => child?.kill("SIGTERM"); // cli.mjs stops the lab it was opening
 					signal?.addEventListener("abort", abort, { once: true });
 					try {
-						const { id, code, text: t } = await startSidecar(sidecarArgs(p.sidecar, flags, ctx), ctx, false, (l) => onUpdate?.(text(`lab · ${l}`)), (c) => { child = c; });
+						const { id, code, text: t } = await startSkillTest(skillArgs(p.skill, flags, ctx), ctx, false, (l) => onUpdate?.(text(`lab · ${l}`)), (c) => { child = c; });
 						if (code !== 0 || !id) throw Error(t || `lab exited ${code}`);
-						return json({ started: true, run: id, sidecar: core.readRun(id)?.sidecar, next: `wait {"run":"${id}"}` }, `Lab ${id} open; the Tester is running`);
+						return json({ started: true, run: id, skill: core.readRun(id)?.skill, next: `wait {"run":"${id}"}` }, `Lab ${id} open; the Tester is running`);
 					} finally { signal?.removeEventListener("abort", abort); }
 				}
 				case "status": {

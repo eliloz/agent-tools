@@ -1,4 +1,4 @@
-// Expectations: sidecars/<name>/expectations.md, a plain Markdown file a person reads and edits.
+// Expectations: .agents/skill-tests/<name>/expectations.md (and a bench case's), a plain Markdown file a person reads and edits.
 // Parsing, the lab's own See/Absent checks and quote matching are deterministic; only Expect and
 // Never lines need the Tester's judgment. Adapted from herdr-pi-lab's expectations.mjs (0.5.0).
 import fs from 'node:fs';
@@ -11,29 +11,29 @@ export const PI_TOOLS = ['read', 'grep', 'find', 'ls', 'write', 'edit', 'bash'];
 const BEFORE = /^(before|setup)$/i;
 export const NAME = /^[a-z][a-z0-9_-]{0,31}$/i;
 
-export const FORMAT = `# <Sidecar> expectations
+export const FORMAT = `# <skill> expectations
 
 ## Before
 Run: <optional: a shell command the lab runs in the project copy first, e.g. to plant a bug>
-Do (Main): <optional: a prompt Main gets before the sidecar opens>
-Tools (Main): <skill tests only, optional: guest Main's tools, e.g. read, grep, find, ls, write, edit (default read, grep, find, ls)>
+Do: <optional: a prompt Main gets first, e.g. to set up a conversation>
+Tools (Main): <optional: guest Main's tools, e.g. read, grep, find, ls, write, edit (default read, grep, find, ls)>
 
 ## <Expectation title>
-Do (Main): <what to type in Main>
-Do (Sidecar): <only when the check is about typing in the sidecar's own pane, e.g. /sidecar send main #1>
-Expect (Sidecar): <what must happen, judged from the screen>
-Never (Sidecar): <what must not happen>
-See (Main): "<exact text that must appear>"
-Absent (Main): "<exact text that must not appear>"
+Do: <what to type in Main>
+Expect: <what must happen, judged from the screen>
+Never: <what must not happen>
+See: "<exact text that must appear>"
+Absent: "<exact text that must not appear>"
 Check: <optional: a shell command the lab runs in the project copy after the step; exit 0 passes>`;
 
 const unquote = text => { const t = text.trim(), m = t.match(/^["“'‘](.*)["”'’]$/s); return m ? m[1] : t; };
 
 /**
  * Parse expectations Markdown into { title, before: [line], tools, items: [{ id, title, lines: [line] }] },
- * where line = { kind, pane, text, line } and tools is guest Main's tool list from a Tools line (undefined: the default). "(Sidecar)" means the sidecar under test. Throws with a line number.
+ * where line = { kind, pane, text, line } and tools is guest Main's tool list from a Tools line (undefined: the default).
+ * `subject` is the pane a line without a pane is about: Main in a skill test, Review in the bench. Throws with a line number.
  */
-export function parse(markdown, sidecar = 'Sidecar') {
+export function parse(markdown, subject = 'Main') {
   const out = { title: '', before: [], tools: undefined, items: [] };
   let section = null, n = 0;
   for (const raw of String(markdown).split(/\r?\n/)) {
@@ -55,12 +55,12 @@ export function parse(markdown, sidecar = 'Sidecar') {
       // An indented line continues the line above it.
       if (section?.lines.length && /^\s/.test(raw)) { section.lines.at(-1).text += ' ' + line.trim(); continue; }
       if (!section) continue; // prose before the first heading is commentary
-      throw Error(`Line ${n}: start with Do, Run, Tools, Expect, Never, See, Absent or Check, e.g. "Expect (${sidecar}): asks which homes it covers".`);
+      throw Error(`Line ${n}: start with Do, Run, Tools, Expect, Never, See, Absent or Check, e.g. "Expect: asks which homes it covers".`);
     }
     if (!section) throw Error(`Line ${n}: put "${m[1]}" under a "## Title" heading.`);
     const kind = m[1].toLowerCase();
-    let pane = (m[2] || (kind === 'do' ? 'Main' : 'Sidecar')).trim();
-    if (/^sidecar$/i.test(pane) || pane.toLowerCase() === sidecar.toLowerCase()) pane = sidecar;
+    let pane = (m[2] || (kind === 'do' ? 'Main' : subject)).trim();
+    if (pane.toLowerCase() === subject.toLowerCase()) pane = subject;
     else if (/^main$/i.test(pane)) pane = 'Main';
     // Any other pane name is kept; the lab notes it (extraPanes) and does not open it, like herdr-pi-lab.
     if (section.setup && !['do', 'run', 'tools'].includes(kind)) throw Error(`Line ${n}: the Before section only holds Do, Run and Tools lines.`);
@@ -93,10 +93,10 @@ export const observed = item => item.lines.filter(l => l.kind === 'see' || l.kin
 export const steps = item => item.lines.filter(l => l.kind === 'do');
 export const checks = item => item.lines.filter(l => l.kind === 'check');
 
-/** Panes named in the file other than Main and the sidecar: the lab does not open them, it says so. */
-export function extraPanes(spec, sidecar) {
+/** Panes named in the file other than Main and the subject: the lab does not open them, it says so. */
+export function extraPanes(spec, subject) {
   const all = new Set([...spec.before, ...spec.items.flatMap(i => i.lines)].map(l => l.pane));
-  for (const p of ['Main', sidecar, 'lab']) all.delete(p);
+  for (const p of ['Main', subject, 'lab']) all.delete(p);
   return [...all];
 }
 
@@ -105,30 +105,6 @@ export const fold = text => String(text).normalize('NFKC').toLowerCase().replace
 export function contains(screen, quote) {
   const q = fold(quote);
   return q.length > 0 && fold(screen).includes(q);
-}
-
-/**
- * Screen text with everything up to the end of the sidecar's instructions cut off. A history read reaches the top
- * of a pane, where the instructions are shown (the sidecar's first message; the /sidecar line typed in Main), and the
- * Tester must not read it. Matches on the instructions's last words, so instructions whose start is out of range is cut too.
- */
-export function belowInstructions(text, instructions) {
-  const tail = fold(instructions).slice(-40);
-  if (tail.length < 12) return String(text);
-  const lines = String(text).split('\n'), ends = [];
-  let folded = '';
-  for (const l of lines) { folded += fold(l); ends.push(folded.length); }
-  const at = folded.lastIndexOf(tail);
-  if (at < 0) return String(text);
-  return lines.slice(ends.findIndex(e => e >= at + tail.length) + 1).join('\n');
-}
-
-/** sidecars/<name>/: its folder, its expectations file and its sidecar.md. */
-export function locate(project, name) {
-  if (!NAME.test(String(name || ''))) throw Error(`"${name}" is not a sidecar name. Use one word, such as Critic (a letter first, up to 32 characters).`);
-  const dir = path.join(project, 'sidecars', name.toLowerCase());
-  const file = path.join(dir, 'expectations.md');
-  return { dir, file, sidecarFile: path.join(dir, 'sidecar.md'), folder: `sidecars/${name.toLowerCase()}`, missing: !fs.existsSync(file) };
 }
 
 /**
@@ -153,37 +129,21 @@ export function locateSkill(project, name, home = os.homedir()) {
     looked: [own, global], oldFile: path.join(project, SKILLS, name, 'expectations.md') };
 }
 
-/**
- * The sidecar's instructions: the "## Instructions" section of sidecar.md, whitespace collapsed. Without a "## Instructions" heading,
- * the whole file minus its title (herdr-pi-lab). undefined when there is no sidecar.md.
- */
-export function instructions(dir) {
-  const file = path.join(dir, 'sidecar.md');
-  if (!fs.existsSync(file)) return undefined;
-  const text = fs.readFileSync(file, 'utf8');
-  const m = /^##[ \t]+Instructions[ \t]*\r?\n([\s\S]*?)(?=^##[ \t]|(?![\s\S]))/m.exec(text);
-  const shown = `sidecars/${path.basename(dir)}/sidecar.md`;
-  const body = (m ? m[1] : text.replace(/^#.*$/m, '')).replace(/\s+/g, ' ').trim();
-  if (!body) throw Error(`${shown} needs a "## Instructions" section: one paragraph telling the sidecar what to do.`);
-  if (body.length > 2400) throw Error(`${shown}: the Instructions section is ${body.length.toLocaleString('en-US')} characters; /sidecar accepts up to 2,400.`);
-  return body;
-}
-
-/** "Access: work" on its own line in sidecar.md: the sidecar changes files or runs commands, so it opens with /sidecar --work. */
-export function access(dir) {
-  const file = path.join(dir, 'sidecar.md');
-  return fs.existsSync(file) && /^Access:[ \t]*work\b/im.test(fs.readFileSync(file, 'utf8')) ? 'work' : 'read';
+/** The skills with tests in this project: folders of .agents/skill-tests/ that hold an expectations.md. */
+export function testedSkills(project) {
+  const root = path.join(project, SKILL_TESTS);
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root).filter(n => fs.existsSync(path.join(root, n, 'expectations.md'))).sort();
 }
 
 /**
  * What `lab test …` means: a scenarios file (the default lab-scenarios.md, or a file named first),
- * one sidecar by name (a single word that is not a file: sidecars/<name>/), or a scenario in plain words.
+ * one skill (`skill <name>`), or a scenario in plain words.
  */
 export function testTarget(args, isFile) {
   const [first, ...rest] = args;
   if (!first || isFile(first)) return { kind: 'scenarios', file: first, pick: rest.join(' ') || undefined };
   if (first === 'skill' && args.length <= 2) return { kind: 'skill', name: rest[0] };
-  if (args.length === 1 && NAME.test(first)) return { kind: 'sidecar', name: first };
   return { kind: 'words', text: args.join('\n') };
 }
 

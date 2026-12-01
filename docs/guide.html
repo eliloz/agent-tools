@@ -197,7 +197,6 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
     <button class="box" data-m="main">You and Main<small>Pi or Claude Code</small></button><span class="arr">run</span>
     <button class="box" data-m="skills">The skills<small>grill → spec → tickets</small></button>
     <button class="box" data-m="split">/split<small>tangents</small></button>
-    <button class="box" data-m="sidecar">/sidecar<small>optional</small></button>
   </div></div>
   <div class="row f"><div class="lab">Unattended</div><div class="boxes">
     <button class="box" data-m="factory">The factory<small>implement → review, in Docker</small></button><span class="arr">→</span>
@@ -205,7 +204,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule);
   </div></div>
   <div class="row t"><div class="lab">Testing each of the above</div><div class="boxes">
     <button class="box" data-m="testskill">test-skill<small>the lab's front door</small></button><span class="arr">→</span>
-    <button class="box" data-m="lab">The lab<small>tests skills and sidecars</small></button>
+    <button class="box" data-m="lab">The lab<small>tests skills</small></button>
     <button class="box" data-m="bench">The bench<small>tests factory stages</small></button>
   </div></div>
   <div class="row u"><div class="lab">Underneath</div><div class="boxes">
@@ -305,7 +304,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li>Nothing to install for the skills: every session on this Mac already has them.</li>
   <li>Nothing to set up for the tracker either. Where specs and tickets go is set once for this Mac, in <code>~/.pi/agent/AGENTS.md</code> (from dotfiles; Claude Code reads the same file as <code>~/.claude/CLAUDE.md</code>): local Markdown under <code>.scratch/</code>, rules in <code>~/.agents/issue-tracker.md</code>. A project that tracks work elsewhere says so in its own <code>AGENTS.md</code>.</li>
   <li>Put the project's facts in <code>AGENTS.md</code> by hand and commit it: commands, conventions, where behaviour goes, where the coding standards are. A skill says how to do a job. The project's facts go here, not into a skill or a prompt.</li>
-  <li>Add <code>.agents/skill-tests/*/reports/</code> and <code>sidecars/*/reports/</code> to <code>.gitignore</code>. In a team's repo, add <code>.agents/skill-tests/</code> and <code>sidecars/</code> to <code>.git/info/exclude</code> instead, so nothing of yours is committed.</li>
+  <li>Add <code>.agents/skill-tests/*/reports/</code> to <code>.gitignore</code>. In a team's repo, add <code>.agents/skill-tests/</code> to <code>.git/info/exclude</code> instead, so nothing of yours is committed.</li>
   <li>For the factory: <code>factory init</code> (<code>factory init --local</code> in a team's repo, so nothing of the factory is committed), then edit <code>.sandcastle/Dockerfile</code> for the toolchain and <code>.sandcastle/factory.json</code> for the setup command and the Checks.</li>
   <li>Create <code>.sandcastle/.env</code> with a separate, spend-capped key.</li>
   <li>With Docker Desktop running: <code>factory build</code>, <code>factory doctor</code>, <code>factory smoke</code>.</li>
@@ -377,7 +376,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <div class="tool" id="t-lab">
 <h3>The lab</h3>
 <h4>What it is</h4><p>An isolated second workspace: a private Herdr window, a copy of the project, a guest Main holding only the thing under test, and a Tester that judges from the screen.</p>
-<h4>What it's for</h4><p>Testing a skill or a sidecar from outside, several times in a row, without touching your daily workspace.</p>
+<h4>What it's for</h4><p>Testing a skill from outside, several times in a row, without touching your daily workspace.</p>
 <h4>How to drive it</h4>
 <div class="tw"><table>
 <tr><th>Command</th><th>What it does</th></tr>
@@ -385,7 +384,6 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td><code>lab test skill &lt;name&gt; --runs 5 --behind</code></td><td>Five runs of one skill against its expectations, with a tally</td></tr>
 <tr><td><code>lab test skill &lt;name&gt; --behind --wait</code></td><td>One trial run</td></tr>
 <tr><td><code>lab report skill &lt;name&gt;</code></td><td>The latest report</td></tr>
-<tr><td><code>lab test &lt;Sidecar&gt; --runs 5 --behind</code></td><td>The same for a sidecar</td></tr>
 <tr><td><code>lab test "&lt;steps&gt;"</code> or <code>lab test FILE</code></td><td>A scenario: free-form steps, no expectations file</td></tr>
 <tr><td><code>lab stop [ID|all]</code>, <code>lab list</code>, <code>lab leftovers</code></td><td>Close labs. See what is running or left on disk</td></tr>
 <tr><td><code>lab selftest --behind</code></td><td>The lab's own check. A failure means the lab is broken, not a skill</td></tr>
@@ -473,18 +471,17 @@ git merge agent/&lt;feature&gt;                                          # step 
 
 <div class="tool" id="t-pi">
 <h3>Pi commands</h3>
-<h4>What it is</h4><p>Three commands typed with a slash inside Pi. Each runs code and adds no turn to Main.</p>
+<h4>What it is</h4><p>Two commands typed with a slash inside Pi. Each runs code and adds no turn to Main.</p>
 <h4>How to drive it</h4>
 <div class="tw"><table>
 <tr><th>Command</th><th>What it adds</th></tr>
 <tr><td><code>/split ["name"]</code></td><td>Branches Main into a new Herdr pane to its right, for a tangent. You pick the message to branch at. <code>/split --help</code></td></tr>
-<tr><td><code>/sidecar &lt;Name&gt;</code></td><td>Opens a sidecar beside Main: a model that watches and shows findings. See <a href="#x-sidecar">part 6</a>. <code>/sidecar --help</code></td></tr>
-<tr><td><code>/lab …</code></td><td>The lab from inside Pi: the same engine as the <code>lab</code> shell command, plus <code>/lab new &lt;Name&gt;</code> to create a sidecar. <code>/lab --help</code></td></tr>
+<tr><td><code>/lab …</code></td><td>The lab from inside Pi: the same engine as the <code>lab</code> shell command. <code>/lab --help</code></td></tr>
 </table></div>
-<h4>Where it lives</h4><p><code>~/code/agent-tools/extensions/{split,sidecar}/</code> and <code>lab/</code>. Pi loads them from there once the repo is installed (<code>pi install</code>, done by <code>./install</code>). All three need the Herdr app.</p>
+<h4>Where it lives</h4><p><code>~/code/agent-tools/extensions/split/</code> and <code>lab/</code>. Pi loads them from there once the repo is installed (<code>pi install</code>, done by <code>./install</code>). Both need the Herdr app.</p>
 <h4>The Pi display setup</h4><p>The same repo carries how Pi looks, so it is the same on every Mac: <code>extensions/autocomplete-above/</code> draws the autocomplete list above the input, and <code>./install</code> installs <code>pi-powerline-footer</code> and writes two settings when absent (<code>powerline.placement</code>, <code>hideThinkingBlock</code>). The default model and the login stay each Mac's own.</p>
-<h4>Status</h4><p><span class="status"><code>/split</code> and <code>/lab</code> in use</span> <span class="status wait">No sidecar runs routinely</span></p>
-<p class="more">Read more: <a href="../README.md">README.md</a>, "The Pi commands", and <code>~/dotfiles/agents/README.md</code>, "Sidecars".</p>
+<h4>Status</h4><p><span class="status"><code>/split</code> and <code>/lab</code> in use</span></p>
+<p class="more">Read more: <a href="../README.md">README.md</a>, "The Pi commands".</p>
 </div>
 
 <div class="tool" id="t-box">
@@ -528,8 +525,8 @@ git merge agent/&lt;feature&gt;                                          # step 
 </div>
 <ul>
   <li><b>A second Herdr, never yours.</b> "Herdr Lab" is a copy of Herdr.app with its own bundle id (<code>dev.herdr.lab</code>), core, socket and app home. The copy is cached in <code>~/.lab/app</code>.</li>
-  <li><b>Its own Pi profile.</b> A scratch profile that links only your model logins. Lab panes load <code>/split</code>, <code>/sidecar</code> and nothing else of yours.</li>
-  <li><b>The panes.</b> A skill test has two: guest Main, and the Tester to its right. A sidecar test has three: guest Main, the sidecar that Main opens with <code>/sidecar</code>, and the Tester below.</li>
+  <li><b>Its own Pi profile.</b> A scratch profile that links only your model logins. Lab panes load <code>/split</code> and nothing else of yours.</li>
+  <li><b>The panes.</b> A skill test has two: guest Main, and the Tester to its right.</li>
   <li><b>How the Tester drives them.</b> The Tester is a headless Pi started in an empty folder, so it cannot read the project or the text under test. It types with <code>hc send</code>, presses keys with <code>hc keys</code>, reads a pane with <code>hc read</code> and takes a picture with <code>herdr-app shot</code>.</li>
   <li><b>Teardown.</b> A test started with <code>/lab</code> in Pi leaves its lab open until <code>/lab stop</code>. So does <code>--keep</code>. <code>lab leftovers</code> shows anything still running or on disk.</li>
 </ul>
@@ -591,7 +588,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><label><input type="checkbox" data-k="m5"><span><code>uv python install --default 3.14</code><span class="c">Check: <code>python3 --version</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m6"><span>Install rustup, then <code>rustup component add rust-analyzer</code>, then <code>mise install</code> again. Install elan if needed.<span class="c">Check: <code>cargo --version</code>.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m7"><span>Open Herdr once: <code>open -a Herdr</code>. It installs its core and links <code>hc</code>.<span class="c">Check: <code>hc server status</code>.</span></span></label></li>
-  <li><label><input type="checkbox" data-k="m8"><span>Pi: log in to a model (<code>/login</code>) and set the default model. Its three commands come with the tools, below.<span class="c">Check: <code>pi --version</code> answers.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="m8"><span>Pi: log in to a model (<code>/login</code>) and set the default model. Its two commands come with the tools, below.<span class="c">Check: <code>pi --version</code> answers.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m9"><span>Skills: already linked by stow, for Pi and for Claude Code.<span class="c">Check: <code>ls ~/.agents/skills ~/.claude/skills</code> lists the thirteen skills twice.</span></span></label></li>
   <li><label><input type="checkbox" data-k="m10"><span>Open <code>nvim</code> once. It installs its tools in the background.<span class="c">Check: <code>:Mason</code>.</span></span></label></li>
 </ul>
@@ -608,7 +605,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <h3 id="s-prove">Prove it</h3>
 <ul class="check" data-list="prove">
   <li><label><input type="checkbox" data-k="p1"><span>In any git project: <code>lab doctor</code>.<span class="c">Every line shows ✓.</span></span></label></li>
-  <li><label><input type="checkbox" data-k="p2"><span>The tools' unit tests.<span class="c">79 pass: 66 for the lab, 13 for <code>/sidecar</code>.</span></span></label></li>
+  <li><label><input type="checkbox" data-k="p2"><span>The tools' unit tests.<span class="c"><code>npm test</code> in the repo: 54 pass, all for the lab and the bench.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p3"><span>In any git project: <code>lab selftest --behind</code>.<span class="c">It passes. One short lab run, which uses tokens.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p4"><span>In a project with a factory: <code>factory doctor</code>.<span class="c">Every line shows ✓.</span></span></label></li>
   <li><label><input type="checkbox" data-k="p5"><span>In the same project: <code>factory smoke</code>.<span class="c">One "Hello" run answers.</span></span></label></li>
@@ -648,29 +645,6 @@ git merge agent/&lt;feature&gt;                                          # step 
 </ul>
 <p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Changing a global skill".</p>
 
-<h3 id="x-sidecar">A sidecar</h3>
-<p><b>What it is:</b> a model in its own pane beside Main. It watches your prompts and Main's replies and shows numbered findings. It never edits anything.</p>
-<p><b>How it differs from a skill:</b> a skill does its work inside Main's conversation. A sidecar cannot hold the conversation: it only watches. That is why the flow's skills are not sidecars.</p>
-<div class="tw"><table>
-<tr><th>To</th><th>Do</th></tr>
-<tr><td>Create one</td><td>In Pi: <code>/lab new &lt;Name&gt; [what it does]</code>. Main writes the expectations with you first, then the instructions, then runs the lab until they pass: three tries at most</td></tr>
-<tr><td>Use one</td><td><code>/sidecar &lt;Name&gt;</code> opens it beside Main. <code>/sidecar send main #N</code> sends finding N to Main as a note. <code>/sidecar stop &lt;Name&gt;</code> closes it</td></tr>
-<tr><td>Test one</td><td><code>lab test &lt;Name&gt; --runs 5 --behind</code>. <code>lab report &lt;Name&gt;</code> shows the latest report</td></tr>
-<tr><td>Change one</td><td>Add the expectation first and see it fail. Then change only <code>## Instructions</code>, never the expectations, and rerun</td></tr>
-</table></div>
-<p>A sidecar belongs to one project: <code>sidecars/&lt;name&gt;/sidecar.md</code>. None runs routinely. The Critic in <code>~/code/sandbox/rentaplace</code> is the only one.</p>
-<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Sidecars".</p>
-
-<h3 id="x-widget">A widget</h3>
-<p><b>Not built.</b> In the mega course a widget is a pane that gathers a status with a script, has a small model judge it, and shows a short list, such as to-dos or issues. Building one would take three things:</p>
-<ol>
-  <li>A <code>/widget</code> command beside <code>/sidecar</code>, with a widget saved in the project as <code>widgets/&lt;name&gt;/</code>.</li>
-  <li>A third kind of lab test, beside the sidecar test and the skill test.</li>
-  <li>A <b>Widget</b> entry in the glossary first.</li>
-</ol>
-<p>Build it when a real need shows up, not before.</p>
-<p class="more">Read more: <code>~/dotfiles/agents/README.md</code>, "Widgets".</p>
-
 <h3 id="x-bench">A bench case for the factory</h3>
 <p><b>When:</b> the implementer or reviewer did the wrong thing on real work, again. Not before.</p>
 <p><b>What it needs</b>, in the project, under <code>.sandcastle/bench/&lt;stage&gt;/&lt;case&gt;/</code>:</p>
@@ -701,6 +675,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td>The bench can compare two review stages</td><td>B against C, 5 cases × 3 runs. Both caught every planted defect. C was quieter and faster. C chosen, B deleted</td><td>2026-11-19 (M6)</td><td>dotfiles <code>35dde49</code>, fixture <code>7c4e4cd</code></td></tr>
 <tr><td>The factory works from dotfiles in a project</td><td><code>factory implement</code> then <code>factory review</code> on ticket 02, both <code>OK</code>, Checks green after each</td><td>2026-11-20</td><td>dotfiles <code>7d2b9bc</code></td></tr>
 <tr><td>The tools work from their own repo</td><td>After the move to agent-tools: typecheck clean, unit tests 79 pass, <code>lab doctor</code> and <code>factory doctor</code> all ✓, <code>factory build</code> with the host's Pi, <code>factory smoke</code> OK, <code>lab selftest</code> passes, and Pi shows <code>/split</code>, <code>/sidecar</code> and <code>/lab</code></td><td>2026-11-20</td><td>agent-tools <code>7f5d49b</code>, dotfiles <code>65075d2</code></td></tr>
+<tr><td>The lab works without sidecars</td><td>After removing <code>/sidecar</code> and the lab's sidecar test: typecheck clean, unit tests 54 pass, <code>lab doctor</code> all ✓, <code>lab selftest</code> passes. The removed code is at the tag <code>before-sidecar-removal</code> in both repos</td><td>2026-12-01</td><td>agent-tools and dotfiles, branch <code>remove-sidecars</code></td></tr>
 </table></div>
 
 <h3 id="p-no">Not proved yet</h3>
@@ -708,7 +683,6 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><code>test-skill</code> in real use.</li>
   <li>The implement baseline on the bench: M6's "Done when".</li>
   <li>Whether another model follows the skills as well as <code>anthropic/claude-opus-5-5</code> did.</li>
-  <li>Widgets: not built.</li>
 </ul>
 
 <h3 id="p-lessons">Lessons worth keeping</h3>
@@ -742,11 +716,10 @@ git merge agent/&lt;feature&gt;                                          # step 
   var G = [
     ['Main', 'The one conversation you work in.', /\bMain\b/],
     ['Skill', 'A prompt that Main follows when you invoke it by name. It does the work in Main\'s own conversation.', /\bskills?\b/i],
-    ['Sidecar', 'A model with instructions saved in a project, running in its own pane beside Main and watching Main\'s prompts and replies. It never changes anything; it only shows findings.', /\bsidecars?\b/i],
     ['Lab', 'An isolated second workspace holding a copy of a project, where something is tested from outside without touching your daily workspace.', /\blab\b/i],
     ['Tester', 'The model that judges from what the lab\'s screens show, and nothing else.', /\bTester\b/],
     ['Expectation', 'One titled statement of what must happen and what must never happen when a given thing is typed. Written before the change it guards, and never loosened.', /\bexpectations?\b/i],
-    ['Baseline', 'The recorded pass counts of every expectation for one skill or sidecar, with the date, model and fixture commit they were measured on.', /\bbaselines?\b/i],
+    ['Baseline', 'The recorded pass counts of every expectation for one skill, with the date, model and fixture commit they were measured on.', /\bbaselines?\b/i],
     ['Check', 'A deterministic pass-or-fail test of code or files, with no model involved: lint, typecheck, the test suite, or a command the lab runs itself.', /\bChecks?\b/],
     ['Factory run', 'One execution of one stage on a runner.', /\bfactory runs?\b/i],
     ['Stage', 'One step of the flow from idea to merged code: grill, spec, tickets, implement, review.', /\bstages?\b/i],
@@ -819,13 +792,12 @@ git merge agent/&lt;feature&gt;                                          # step 
     main: ['You and Main', 'The one conversation you work in, in Pi or in Claude Code. Everything at the keyboard happens here.', 'pi   or   claude', '#daily', 'Daily use'],
     skills: ['The skills', 'Prompts Main follows, one per stage: grill, then spec, then tickets. They end at committed ticket files.', '/grill-with-docs <idea>   then   /to-spec   then   /to-tickets', '#t-skills', 'The Skills card'],
     split: ['/split', 'Branches Main into a new Herdr pane, so a tangent does not derail the conversation. Pi only.', '/split ["name"]', '#t-pi', 'The Pi commands card'],
-    sidecar: ['/sidecar', 'Opens a sidecar: a model in its own pane that watches Main and shows findings. Optional. None runs routinely.', '/sidecar <Name>', '#x-sidecar', 'A sidecar, in part 6'],
     factory: ['The factory', 'Runs implement, then review, on one ticket in a Docker container while you are away. It never pushes or merges.', 'factory implement <ticket>   then   factory review <ticket>', '#t-factory', 'The factory card'],
     branch: ['A branch', 'What the factory leaves: agent/<feature>-<NN-slug>, with commits and a short list of what it left for you. You read it and merge it, or not.', "git branch --list 'agent/*'", '#feature', 'A feature, from idea to merged'],
     testskill: ['test-skill', 'A skill that tests another skill. It decides which lab runs are needed, announces them and runs them.', '/test-skill <name> <complaint>', '#t-test-skill', 'The test-skill card'],
-    lab: ['The lab', 'A private Herdr window with a copy of the project, where a skill or sidecar is tested from outside by a Tester.', 'lab test skill <name> --runs 5 --behind', '#t-lab', 'The lab card'],
+    lab: ['The lab', 'A private Herdr window with a copy of the project, where a skill is tested from outside by a Tester.', 'lab test skill <name> --runs 5 --behind', '#t-lab', 'The lab card'],
     bench: ['The bench', 'Tests a factory stage the way the lab tests a skill: saved cases with a planted defect, run in Docker.', 'bench review <case> --runs 3', '#t-bench', 'The bench card'],
-    herdr: ['Herdr', 'The app that holds the panes. /split and /sidecar open panes in it. The lab uses its own private copy, so yours is never touched.', 'hc server status', '#lab-run', 'One lab run'],
+    herdr: ['Herdr', 'The app that holds the panes. /split opens panes in it. The lab uses its own private copy, so yours is never touched.', 'hc server status', '#lab-run', 'One lab run'],
     pi: ['Pi', 'The coding harness. Main runs in it at the keyboard, in the lab and inside the factory\'s container.', 'pi', '#t-pi', 'The Pi commands card'],
     docker: ['Docker', 'Where the factory and the bench run a stage: one disposable container, the runner, per factory run.', 'factory doctor', '#t-factory', 'The factory card'],
     tools: ['agent-tools', 'One copy of every tool: the factory, the lab and bench, and the Pi commands. Its install script links the commands into ~/.local/bin, registers the Pi commands and sets up how Pi looks.', 'cd ~/code/agent-tools && ./install', '#s-factory', 'The tools, once per Mac'],

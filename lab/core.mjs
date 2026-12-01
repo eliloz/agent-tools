@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { parse, locate, locateSkill, instructions, access, extraPanes, checks } from './expectations.mjs';
+import { parse, locateSkill, extraPanes, checks } from './expectations.mjs';
 
 export const HERE = path.dirname(fs.realpathSync(fileURLToPath(import.meta.url)));
 export const LAB_HOME = process.env.LAB_HOME || path.join(os.homedir(), '.lab');
@@ -51,7 +51,7 @@ export function dirs(id) {
 export const readRun = id => readJson(dirs(id).run, undefined);
 export const writeRun = (id, patch) => { const next = { ...(readRun(id) || {}), ...patch, updated: new Date().toISOString() }; writeJson(dirs(id).run, next); return next; };
 export const coreUp = id => fs.existsSync(dirs(id).coreSocket);
-/** A sidecar lab's checklist: { items: [{ id, title, verdict, … }], result, summary, report }. Only the Tester writes it. */
+/** A skill test's checklist: { items: [{ id, title, verdict, … }], result, summary, report }. Only the Tester writes it. */
 export const readResults = id => readJson(dirs(id).results, undefined);
 export const writeResults = (id, v) => writeJson(dirs(id).results, v);
 export function tally(s) {
@@ -176,11 +176,11 @@ export function defaultModel() {
 }
 
 /**
- * Extensions that carry over into the lab's Pi panes, as in herdr-pi-lab: /split and /sidecar wherever this
- * computer has them (the project's .pi or your Pi extensions), plus LAB_EXTENSIONS (paths
+ * Extensions that carry over into the lab's Pi panes, as in herdr-pi-lab: /split wherever this
+ * computer has it (the project's .pi or your Pi extensions), plus LAB_EXTENSIONS (paths
  * separated by ":"). Nothing else from your Pi setup is loaded there, and never /lab itself.
  */
-export const CARRIED = ['split', 'sidecar'];
+export const CARRIED = ['split'];
 export function carriedExtensions(project = process.cwd()) {
   const found = [];
   const file = c => [c, `${c}.ts`, `${c}.js`, path.join(c, 'index.ts'), path.join(c, 'index.js')].find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } });
@@ -205,41 +205,24 @@ const LEAVE_OUT = [
   ['git', /(^|\/)\.git(\/|$)|(^|\/)\.gitmodules$/],
   ['secret', /(^|\/)\.env($|\.|rc$)|(^|\/)\.(netrc|npmrc|pypirc)$|(^|\/)id_[^/]*$|\.(pem|key|p12|pfx|jks|keystore|asc|gpg)$|(^|\/)([^/]*[-_.])?(auth|credentials?|secrets?|tokens?|passwords?)([-_.][^/]*)?\.(json|ya?ml|toml|txt|ini)$|(^|\/)service[-_]?account[^/]*\.json$/i],
   // .agents/ holds skills: a skill under test reaches guest Main only through --skill, never through the copy.
-  ['agent', /(^|\/)(AGENTS|CLAUDE|GEMINI)(\.override)?\.md$|(^|\/)\.(pi|claude|agents|cursor|codex|gemini|windsurf|aider[^/]*)(\/|$)|^(sidecars|agents|roles)(\/|$)|(^|\/)(sidecars|agents|roles)\/(.*\/)?[^/]*\.md$|(^|\/)\.cursorrules$|copilot-instructions\.md$/i],
+  ['agent', /(^|\/)(AGENTS|CLAUDE|GEMINI)(\.override)?\.md$|(^|\/)\.(pi|claude|agents|cursor|codex|gemini|windsurf|aider[^/]*)(\/|$)|^(agents|roles)(\/|$)|(^|\/)(agents|roles)\/(.*\/)?[^/]*\.md$|(^|\/)\.cursorrules$|copilot-instructions\.md$/i],
   ['expectations', /expectation|(^|\/)BASELINE\.md$|(^|\/)lab-scenarios\.md$|(^|\/)lab-reports(\/|$)/i],
   // herdr-pi-lab's SKIP list: reports and build or cache folders, wherever they are.
   ['generated', /(^|\/)(reports|node_modules|\.cache|dist|build|\.next|\.venv|__pycache__)(\/|$)/i],
 ];
-/**
- * Why a project file (path relative to the project) stays out of the lab copy, or undefined when it goes in.
- * sidecarFolder ("sidecars/critic") is the sidecar under test; a scenario check has none.
- *
- * The rule: testing sidecar X, the files directly in sidecars/X/ go in (a glossary, memories: what its instructions
- * tell it to read), but never sidecar.md (the sidecar sees only its Instructions, typed into /sidecar), any expectations
- * file, or a subfolder such as reports/. No other sidecar's folder goes in, and a scenario copies no sidecars/ at all.
- * Secrets stay out everywhere. (herdr-pi-lab 0.5.0 copies sidecar.md too; the lesson says never: we follow the lesson.)
- */
-export function leaveOutReason(file, sidecarFolder) {
+/** Why a project file (path relative to the project) stays out of the lab copy, or undefined when it goes in. */
+export function leaveOutReason(file) {
   const f = String(file).replace(/\\/g, '/');
-  for (const [why, re] of LEAVE_OUT) {
-    if (why === 'agent' && ownFile(f, sidecarFolder)) continue;
-    if (re.test(f)) return why;
-  }
-}
-function ownFile(f, sidecarFolder) {
-  const own = String(sidecarFolder || '').replace(/\\/g, '/').replace(/\/+$/, '');
-  if (!/^sidecars\/[a-z][a-z0-9_-]{0,31}$/i.test(own) || !f.toLowerCase().startsWith(own.toLowerCase() + '/')) return false;
-  const name = f.slice(own.length + 1);
-  return !name.includes('/') && !/^(sidecar|AGENTS|CLAUDE|GEMINI)(\.override)?\.md$/i.test(name);
+  for (const [why, re] of LEAVE_OUT) if (re.test(f)) return why;
 }
 /** Does this file go into the lab copy? See leaveOutReason. */
-export const labCopies = (file, sidecarFolder) => !leaveOutReason(file, sidecarFolder);
+export const labCopies = file => !leaveOutReason(file);
 
 /**
- * Copy only git-tracked files, without .git, secrets, sidecar files or expectations. No new repository.
+ * Copy only git-tracked files, without .git, secrets, agent instructions or expectations. No new repository.
  * `keep` names files the agent rule would leave out but this lab run needs (a skill test keeps the root AGENTS.md).
  */
-export function copyProject(project, dest, withheld = [], sidecarFolder, keep = []) {
+export function copyProject(project, dest, withheld = [], keep = []) {
   const ls = spawnSync('git', ['-C', project, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 << 20 });
   if (ls.status !== 0) throw Error(`${project} is not a git repository, so it has no tracked files to copy. Run the lab from inside a git project.`);
   const never = new Set(withheld.map(w => path.relative(project, path.resolve(project, w))));
@@ -248,7 +231,7 @@ export function copyProject(project, dest, withheld = [], sidecarFolder, keep = 
   mkdir(dest);
   for (const f of ls.stdout.split('\0').filter(Boolean)) {
     if (never.has(f)) { left.withheld.push(f); continue; }
-    const why = leaveOutReason(f, sidecarFolder);
+    const why = leaveOutReason(f);
     if (why && !(why === 'agent' && keep.includes(f))) { left[why].push(f); continue; }
     const a = path.join(project, f);
     let s; try { s = fs.lstatSync(a); } catch { left.other.push(`${f} (missing on disk)`); continue; }
@@ -297,7 +280,7 @@ function newLab(project, patch) {
 async function openLab(id, o, progress) {
   const d = dirs(id), r = readRun(id);
   progress('Copying the project (tracked files only)');
-  const copied = copyProject(r.project, r.copy, o.withheld || [], o.sidecarFolder, o.keep || []);
+  const copied = copyProject(r.project, r.copy, o.withheld || [], o.keep || []);
   writeRun(id, { copied, made: ['run folder', 'project copy'] });
 
   progress('Making the lab Pi profiles (linked to your model logins)');
@@ -353,86 +336,12 @@ export async function startLab(o = {}, progress = () => {}) {
   } catch (err) { throw await failed(id, o, err); }
 }
 
-// ---------- isolate: start a lab for one sidecar ----------
+// ---------- isolate: the parts of a test lab ----------
 
-/** Guest Main reads but never runs commands or edits: the lab tests the sidecar, not Main's coding (herdr-pi-lab). */
+/** Guest Main reads but never runs commands or edits, unless the test's Tools line says otherwise. */
 export const MAIN_TOOLS = 'read,grep,find,ls';
 export const TESTER_TOOLS = ['lab_do', 'lab_look', 'lab_find', 'lab_verdict', 'lab_finish'];
 const TESTER = path.join(HERE, 'tester', 'index.ts');
-
-/** The /sidecar line Main gets. The instructions are the "## Instructions" text of sidecar.md, typed as one line. */
-export const sidecarCommand = ({ name, work, model, instructions }) => `/sidecar ${work ? '--work ' : ''}${name} --model ${model} ${instructions}`;
-
-/**
- * Start a lab for sidecars/<name>/: copy the project (the sidecar's own files, never sidecar.md, expectations
- * or reports), open guest Main (Pi, only /sidecar, read-only tools, --name Main), run the Before lines,
- * open the sidecar with /sidecar, check that its whole instructions arrived, then open the Tester below it.
- * Until tester/index.ts exists the lab stops before the Tester (phase "sidecar"). Returns the run id.
- */
-export async function startSidecarLab(o = {}, progress = () => {}) {
-  if (process.platform !== 'darwin') throw Error('The lab is built for macOS (it copies and signs Herdr.app)');
-  const project = path.resolve(o.project || process.cwd());
-  const loc = locate(project, o.name);
-  if (loc.missing) throw Error(`No expectations for ${o.name} yet. Write ${path.relative(project, loc.file)}, or run /lab new ${o.name} to write them together.`);
-  const name = o.name.charAt(0).toUpperCase() + o.name.slice(1);
-  const spec = parse(fs.readFileSync(loc.file, 'utf8'), name);
-  if (spec.tools) throw Error(`${path.relative(project, loc.file)} has a Tools line, which is for skill tests. A sidecar that changes files says "Access: work" in its sidecar.md.`);
-  const sidecarInstructions = instructions(loc.dir);
-  if (!sidecarInstructions) throw Error(`${name} has no sidecar.md yet. Write ${path.relative(project, loc.sidecarFile)} with a "## Instructions" section first (or run /lab new ${name}).`);
-  const sidecarExt = carriedExtensions(project).find(t => t.name === 'sidecar');
-  if (!sidecarExt) throw Error(`/sidecar was not found (project .pi/extensions, ${path.join(HERE, '..', 'extensions')} or ~/.pi/agent/extensions), so the lab cannot open the sidecar.`);
-  const model = o.model || defaultModel();
-  if (!model) throw Error('No model given and no default model in your Pi settings. Pass --model provider/id');
-  need('hc'); need('herdr-app'); need('pi');
-  const work = access(loc.dir) === 'work';
-  const sidecarModel = o.sidecarModel || 'fast';
-
-  const id = newLab(project, {
-    kind: 'sidecar', sidecar: name, folder: loc.folder, expectations: loc.file, model, sidecarModel, testerModel: o.testerModel || model,
-    tools: [sidecarExt], work, instructionsChars: sidecarInstructions.length,
-  });
-  o.onId?.(id);
-  // The Tester reads this snapshot (through its tools' code, never a file tool), so edits during a run don't count.
-  fs.copyFileSync(loc.file, dirs(id).expectations);
-  writeResults(id, { items: spec.items.map(i => ({ id: i.id, title: i.title, verdict: null })), result: null });
-  try {
-    await openLab(id, { behind: o.behind, sidecarFolder: loc.folder, withheld: [loc.file] }, progress);
-    const d = dirs(id), r = readRun(id);
-
-    progress('Starting guest Main');
-    const mainArgv = ['/usr/bin/env', ...paneEnv(id), `PI_CODING_AGENT_DIR=${d.profile}`, 'PI_SKIP_VERSION_CHECK=1', `TMPDIR=${d.tmp}`,
-      need('pi'), '--no-extensions', '-e', sidecarExt.file, '--tools', MAIN_TOOLS,
-      '--no-skills', '--no-prompt-templates', '--no-themes', '--no-mcp', '--name', 'Main', '--model', model];
-    const space = appJson(id, ['do', 'space.new', JSON.stringify({ machine: '', name: `Lab · ${name}`, folder: r.copy, argv: mainArgv })], { timeout: 20000 });
-    if (!space?.terminal) throw Error(`Herdr Lab did not confirm guest Main: ${JSON.stringify(space)}`);
-    const main = space.terminal;
-    hc(id, ['label', main, 'lab.pane=Main'], { check: false });
-    writeRun(id, { phase: 'main', panes: { Main: main } });
-    await piReady(id, main, 90);
-    await runBefore(id, spec, main, progress);
-
-    progress(`Opening ${name} with /sidecar (${sidecarModel}${work ? ', --work' : ''})`);
-    const known = new Set(panes(id).map(p => p.terminal));
-    hc(id, ['send', main, sidecarCommand({ name, work, model: sidecarModel, instructions: sidecarInstructions })], { timeout: 20000 });
-    const opened = await until(() => panes(id).find(p => !known.has(p.terminal)), 60, `the ${name} pane (look at guest Main for an /sidecar error)`);
-    hc(id, ['label', opened.terminal, `lab.pane=${name}`], { check: false });
-    writeRun(id, { panes: { Main: main, [name]: opened.terminal } });
-    await piReady(id, opened.terminal, 90);
-    await settleOn(id, [main, opened.terminal], { quiet: 3, seconds: 120 });
-
-    // hc send must deliver the whole instructions as one line; the sidecar's owner entry holds what /sidecar received.
-    const arrived = ownerInstructions(sessionFile(d.profile, name));
-    const instructionsArrived = squash1(arrived || '') === squash1(sidecarInstructions);
-    writeRun(id, { phase: 'sidecar', instructionsArrived });
-    if (!instructionsArrived) throw Error(`${name} opened, but its instructions did not arrive whole (${(arrived || '').length} of ${sidecarInstructions.length} characters). Look at guest Main.`);
-
-    if (!fs.existsSync(TESTER)) { progress('The Tester is not built yet; the lab stops here, open for you to look'); return id; }
-    const tester = await openTester(id, { from: opened.pane, direction: 'down', model: o.testerModel || model, prompt: TESTER_PROMPT, count: spec.items.length }, progress);
-    for (const extra of extraPanes(spec, name)) progress(`Note: the file names a pane "${extra}" that this lab does not open.`);
-    writeRun(id, { phase: 'testing', panes: { Main: main, [name]: opened.terminal, Tester: tester } });
-    return id;
-  } catch (err) { throw await failed(id, o, err); }
-}
 
 /** Before: Run lines prepare the copy (plant a bug, seed data), run by the lab itself, not a model; then Do lines go to Main. */
 async function runBefore(id, spec, main, progress) {
@@ -487,7 +396,6 @@ async function openTester(id, { from, direction, model, prompt, count }, progres
 
 // ---------- isolate: start a lab for one skill ----------
 
-const TESTER_PROMPT = path.join(HERE, 'tester', 'prompt.md');
 const SKILL_TESTER_PROMPT = path.join(HERE, 'tester', 'skill-prompt.md');
 
 /** Files of the skill folder guest Main never gets: its test, its baseline and its reports. Also anything the copy calls a secret. */
@@ -640,12 +548,6 @@ export async function startSkillLab(o = {}, progress = () => {}) {
   } catch (err) { throw await failed(id, o, err); }
 }
 
-/** The instructions /sidecar recorded in a sidecar's owner entry: what actually arrived. */
-export function ownerInstructions(file) {
-  if (!file) return undefined;
-  return readSession(file).findLast(e => e.type === 'custom' && e.customType === MARK.owner)?.data?.instructions;
-}
-
 // ---------- drive ----------
 
 const record = (id, text) => { fs.appendFileSync(dirs(id).captured, text.replace(/\s+$/, '') + '\n'); return text; };
@@ -697,8 +599,8 @@ export const piReady = (id, t, seconds = 60) =>
   until(() => { const g = term(id, t); return idle(g) && /\S/.test(screen(id, t)) && g; }, seconds, `Pi in ${t}`);
 
 /**
- * Wait until every listed terminal is idle and its state and turn have not changed for `quiet` seconds
- * (a sidecar watching Main starts its turn after Main ends). { settled, terminals }.
+ * Wait until every listed terminal is idle and its state and turn have not changed for `quiet` seconds.
+ * { settled, terminals }.
  */
 export async function settleOn(id, terminals, { quiet = 4, seconds = 240 } = {}) {
   const end = Date.now() + seconds * 1000;
@@ -730,35 +632,21 @@ export function read(id, name, lines = 40) {
 
 // ---------- transcripts (from the lab profile's Pi sessions) ----------
 
-/** Session entry types written by our /sidecar extension (sidecar/fork.ts OWNER, sidecar/index.ts the rest). */
-export const MARK = { owner: 'sidecar-identity', watch: 'sidecar-watch', direct: 'sidecar-direct', note: 'sidecar-note', inbox: 'sidecar-inbox' };
-
 export const readSession = file => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } });
 const sessionName = entries => entries.filter(e => e.type === 'session_info').at(-1)?.name;
 const textOf = m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b?.type === 'text').map(b => b.text).join('\n');
-const squash1 = s => String(s).replace(/\s+/g, ' ').trim();
 
 /**
- * What a pane showed, from its session entries: prompts, replies and /sidecar events, as text.
- * For a sidecar, everything up to and including its owner entry (the forked history, its instructions, its name)
- * is left out, and so are `system` messages (Pi saves the system prompt, which holds the instructions). If the
- * instructions's text still turns up (a sidecar quoting it), it is replaced, so the Tester never reads it.
+ * What a pane showed, from its session entries: prompts and replies, as text. Only text blocks: no thinking,
+ * no tool calls, no tool results, and no `system` messages (Pi saves the system prompt there).
  */
 export function transcriptOf(entries, pane) {
-  const ownerAt = entries.findLastIndex(e => e.type === 'custom' && e.customType === MARK.owner);
-  const instructions = ownerAt >= 0 ? squash1(entries[ownerAt].data?.instructions || '') : '';
-  const hide = t => instructions && squash1(t).includes(instructions) ? squash1(t).split(instructions).join('(the sidecar\'s instructions, withheld)') : t;
   const out = [];
-  const add = (e, who, text) => { if (String(text).trim()) out.push({ at: e.timestamp, who, text: hide(String(text).trim()) }); };
-  for (const e of entries.slice(ownerAt + 1)) {
-    if (e.type === 'message') {
-      const m = e.message || {};
-      if (m.role === 'user') add(e, 'typed', textOf(m));
-      else if (m.role === 'assistant') add(e, pane, textOf(m));
-    } else if (e.type === 'custom_message' && e.customType === MARK.watch) add(e, 'lab', '(Main\'s conversation reached this sidecar)');
-    else if (e.type === 'custom_message' && e.customType === MARK.direct) add(e, 'lab', `(a message sent from Main with /sidecar send: ${String(e.content).replace(/^Message from the person in Main, sent to you directly:\n/, '')})`);
-    else if (e.type === 'custom' && e.customType === MARK.note) add(e, 'lab', `(a note from ${e.data?.name || 'a sidecar'} arrived and waits for the next prompt: ${String(e.data?.text || '').slice(0, 300)})`);
-    else if (e.type === 'custom_message' && e.customType === MARK.inbox) { const n = e.details?.ids?.length || 0; add(e, 'lab', `(${n} sidecar note${n === 1 ? '' : 's'} joined this prompt)`); }
+  for (const e of entries) {
+    if (e.type !== 'message') continue;
+    const m = e.message || {}, who = m.role === 'user' ? 'typed' : m.role === 'assistant' ? pane : undefined;
+    const text = who ? String(textOf(m)).trim() : '';
+    if (text) out.push({ at: e.timestamp, who, text });
   }
   return out;
 }
@@ -774,7 +662,7 @@ export function sessionFile(profile, pane) {
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 }
 
-/** What a lab pane (Main, or a sidecar by name) has shown since it started. Empty if no session has that name. */
+/** What a lab pane (by its name, such as Main) has shown since it started. Empty if no session has that name. */
 export function transcript(id, pane) {
   const f = sessionFile(dirs(id).profile, pane);
   return f ? transcriptOf(readSession(f), pane) : [];
@@ -784,7 +672,7 @@ export const transcriptText = items => items.map(i => `[${i.who}] ${i.text}`).jo
 /**
  * A pane's own replies after transcript item `from`: what it wrote during one step, whole. Pi is fullscreen,
  * so a long reply's start leaves the screen and the terminal keeps no history of it; its session does.
- * Only the pane's replies: typed prompts (which hold an invoked skill's text) and lab events are left out.
+ * Only the pane's replies: typed prompts (which hold an invoked skill's text) are left out.
  */
 export const repliesSince = (items, from, pane) => items.slice(from).filter(i => i.who === pane).map(i => i.text).join('\n\n');
 
@@ -1090,7 +978,7 @@ export function doctor(project = process.cwd()) {
   add('harness', 'pi', () => exec(need('pi'), ['--version']).trim());
   add('harness', 'model logins', () => { if (!fs.existsSync(path.join(DAILY_PI, 'auth.json'))) throw Error(`no auth.json in ${DAILY_PI}; run /login in Pi`); return `${path.join(DAILY_PI, 'auth.json')} (linked, never copied)`; });
   add('harness', 'default model', () => { const m = defaultModel(); if (!m) throw Error('none: set LAB_MODEL or a Pi default, or pass --model provider/id'); return `${m} (${process.env.LAB_MODEL ? 'LAB_MODEL' : 'your Pi default; set LAB_MODEL for a cheaper lab model'})`; });
-  // Like herdr-pi-lab: say whether /split and /sidecar were found. A missing one is a note, not a failure.
+  // Like herdr-pi-lab: say whether /split was found. A missing one is a note, not a failure.
   let carried = [];
   add('harness', 'extensions that carry over', () => { carried = carriedExtensions(project); return carried.length ? carried.map(t => `/${t.name}`).join(', ') : 'none'; });
   for (const name of CARRIED) add('harness', `/${name}`, () => { const t = carried.find(x => x.name === name); if (!t) throw Error('not found; scenarios that use it will fail'); return t.file; }, true);

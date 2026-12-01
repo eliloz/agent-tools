@@ -31,7 +31,7 @@ test('a Tools line sets guest Main\'s tools: Before only, once, known Pi tools o
   assert.throws(() => parse('## A\nTools: read\nExpect: y', 'Main'), /Line 2: the Tools line belongs under "## Before"/);
   assert.throws(() => parse('## Before\nTools: read\nTools: write\n## A\nExpect: y', 'Main'), /Line 3: one Tools line per file/);
   assert.throws(() => parse('## Before\nTools: read, gh\n## A\nExpect: y', 'Main'), /Line 2: gh is not a tool guest Main can get/);
-  assert.throws(() => parse('## Before\nTools (Sidecar): read\n## A\nExpect: y', 'Main'), /Line 2: Tools sets guest Main's tools/);
+  assert.throws(() => parse('## Before\nTools (Tester): read\n## A\nExpect: y', 'Main'), /Line 2: Tools sets guest Main's tools/);
 });
 
 test('guest Main gets the Tools line\'s tools, or read-only without one', () => {
@@ -62,14 +62,14 @@ test('a skill test keeps the root AGENTS.md; other agent files and docs/agents s
   spawnSync('git', ['init', '-q', project]);
   for (const f of ['AGENTS.md', 'sub/AGENTS.md', 'docs/agents/issue-tracker.md', '.agents/skills/a/SKILL.md', 'app.ts']) write(project, f);
   spawnSync('git', ['-C', project, 'add', '-A']);
-  const r = copyProject(project, dest, [], undefined, SKILL_KEEPS);
+  const r = copyProject(project, dest, [], SKILL_KEEPS);
   assert.ok(fs.existsSync(path.join(dest, 'AGENTS.md')));
   assert.ok(!fs.existsSync(path.join(dest, 'sub/AGENTS.md')));
   assert.ok(!fs.existsSync(path.join(dest, 'docs/agents/issue-tracker.md')));
   assert.deepEqual(r.left.agent.sort(), ['.agents/skills/a/SKILL.md', 'docs/agents/issue-tracker.md', 'sub/AGENTS.md']);
   const plain = path.join(tmp(), 'copy');
   copyProject(project, plain);
-  assert.ok(!fs.existsSync(path.join(plain, 'AGENTS.md'))); // a sidecar test or scenario still leaves it out
+  assert.ok(!fs.existsSync(path.join(plain, 'AGENTS.md'))); // a scenario still leaves it out
 });
 
 test('the lab installs a local tracker, whatever the project configures', () => {

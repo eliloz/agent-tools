@@ -1,10 +1,11 @@
-// The report of a sidecar or skill test: Markdown in <run.folder>/reports/ of the real project
-// (sidecars/<name>/ or .agents/skill-tests/<name>/), plus a screenshot of the
+// The report of a skill test: Markdown in <run.folder>/reports/ of the real project
+// (.agents/skill-tests/<name>/), plus a screenshot of the
 // lab window. Adapted from herdr-pi-lab's report.mjs (0.5.0). Every quote in it was checked against a
 // screen the Tester was shown; "What each pane showed" comes from the panes' Pi sessions (transcript()).
 import fs from 'node:fs';
 import path from 'node:path';
 import * as core from './core.mjs';
+import { locateSkill } from './expectations.mjs';
 
 const stamp = d => d.toISOString().replace(/:/g, '').replace(/\..*$/, '').replace('T', '-');
 const fence = s => '~~~text\n' + String(s).replace(/~~~/g, '~ ~ ~').replace(/\s+$/, '') + '\n~~~';
@@ -14,23 +15,16 @@ export const headline = s => { const c = core.tally(s); return c.pass === c.tota
 
 /** Pure: the report's Markdown. */
 export function reportText({ run, results, summary, screens, shot, when = new Date(), id }) {
-  const skill = run.kind === 'skill';
   const files = run.skillFiles?.copied || [];
   const lines = [
-    `# ${skill ? `Skill ${run.skill}` : run.sidecar} · lab report`, '',
+    `# Skill ${run.skill} · lab report`, '',
     `**${headline(results)}** · ${when.toLocaleString()} · run \`${id}\``, '',
     summary, '',
-    skill
-      ? `Skill: guest Main started with \`--no-skills --skill <staged copy>\` (${files.length} file${files.length === 1 ? '' : 's'}: ${files.join(', ') || 'none'})`
-      : `Sidecar: \`/sidecar ${run.work ? '--work ' : ''}${run.sidecar} --model ${run.sidecarModel} <Instructions from ${run.folder}/sidecar.md, ${run.instructionsChars} characters>\`${run.instructionsArrived ? ' · instructions arrived whole' : ''}`,
-    skill
-      ? `Models: Main \`${run.model}\` · Tester \`${run.testerModel}\``
-      : `Models: Main \`${run.model}\` · ${run.sidecar} \`${run.sidecarModel}\` · Tester \`${run.testerModel}\``,
-    ...(skill ? [
-      `Skill text: ${core.originText(run.origin)}`,
-      `Main's tools: \`${run.mainTools || 'read,grep,find,ls'}\`${/(^|,)bash(,|$)/.test(run.mainTools || '') ? ' (bash: Main could run commands; the lab gives it no GitHub or GitLab login)' : ''}`,
-      `Tracker: local Markdown in \`.scratch/\` (the lab's default)${run.tracker ? `; the project's own tracker file is ${run.tracker.project}` : ''}`,
-    ] : []),
+    `Skill: guest Main started with \`--no-skills --skill <staged copy>\` (${files.length} file${files.length === 1 ? '' : 's'}: ${files.join(', ') || 'none'})`,
+    `Models: Main \`${run.model}\` · Tester \`${run.testerModel}\``,
+    `Skill text: ${core.originText(run.origin)}`,
+    `Main's tools: \`${run.mainTools || 'read,grep,find,ls'}\`${/(^|,)bash(,|$)/.test(run.mainTools || '') ? ' (bash: Main could run commands; the lab gives it no GitHub or GitLab login)' : ''}`,
+    `Tracker: local Markdown in \`.scratch/\` (the lab's default)${run.tracker ? `; the project's own tracker file is ${run.tracker.project}` : ''}`,
     `Expectations: \`${run.selftest ? run.expectations : `${run.folder}/expectations.md`}\``, '',
   ];
   for (const i of results.items) {
@@ -47,7 +41,7 @@ export function reportText({ run, results, summary, screens, shot, when = new Da
     lines.push('');
   }
   if (shot) lines.push(`![The lab window at the end of the run](${path.basename(shot)})`, '');
-  lines.push('## What each pane showed', '', skill ? '_From each pane\'s Pi session. The Tester never read this._' : '_From each pane\'s Pi session; the sidecar\'s forked history and instructions are left out. The Tester never read this._', '');
+  lines.push('## What each pane showed', '', '_From each pane\'s Pi session. The Tester never read this._', '');
   for (const [k, s] of Object.entries(screens)) lines.push(`### ${k}`, '', fence(s.length > 8000 ? '…' + s.slice(-8000) : s || '(nothing)'), '');
   return lines.join('\n');
 }
@@ -69,11 +63,11 @@ export function writeReport(id, { summary }) {
 }
 
 /**
- * `lab test <Sidecar> --runs N`: how often each expectation passed. runs = [{ code, res }] in order;
+ * `lab test skill <name> --runs N` and `bench … --runs N`: how often each expectation passed. runs = [{ code, res }] in order;
  * code 0 passed, 1 failed, 2 no report. A run without a report counts against every expectation.
  */
-export function runsSummary(sidecar, runs, wanted = runs.length) {
-  const Name = sidecar.charAt(0).toUpperCase() + sidecar.slice(1);
+export function runsSummary(name, runs, wanted = runs.length) {
+  const Name = name.charAt(0).toUpperCase() + name.slice(1);
   const clean = runs.filter(r => r.code === 0).length;
   const titles = runs.find(r => r.res?.items)?.res.items.map(i => ({ id: i.id, title: i.title })) || [];
   const width = Math.max(0, ...titles.map(t => `${t.id} · ${t.title}`.length));
@@ -85,3 +79,10 @@ export function runsSummary(sidecar, runs, wanted = runs.length) {
   runs.forEach((r, n) => lines.push(`Run ${n + 1}: ${r.res?.report || 'no report'}`));
   return lines.join('\n');
 }
+
+const newestIn = dir => { const f = fs.existsSync(dir) ? fs.readdirSync(dir).filter(x => x.endsWith('.md')).sort().at(-1) : undefined; return f && path.join(dir, f); };
+/** The newest report in .agents/skill-tests/<name>/reports/, or undefined. */
+export const latestSkillReport = (project, name) => newestIn(path.join(locateSkill(project, name).tests, 'reports'));
+
+/** What /lab report shows in the conversation: the report up to "What each pane showed", without the image line. */
+export const reportExcerpt = text => text.split('## What each pane showed')[0].replace(/!\[[^\]]*\]\([^)]*\)\n?/g, '').trimEnd();

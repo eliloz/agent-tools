@@ -1,15 +1,14 @@
 # agent-tools
 
-The programs I use to work with coding agents: the factory, the lab and bench, three Pi commands, and my Pi display setup. One ordinary Node project. I clone it to `~/code/agent-tools`; any folder works.
+The programs I use to work with coding agents: the factory, the lab and bench, two Pi commands, and my Pi display setup. One ordinary Node project. I clone it to `~/code/agent-tools`; any folder works.
 
 The skills and their glossary are not here. They are text, and live in `~/dotfiles/agents/` (installed to `~/.agents/skills/` and `~/.claude/skills/`). The tools read them from there; dotfiles needs nothing from this repo.
 
 | Tool | What it is | Read |
 |---|---|---|
 | `factory` | Runs the unattended stages (implement, then review) on a ticket or a feature, each in its own Docker container | [factory/README.md](factory/README.md) |
-| `lab`, and `/lab` in Pi | An isolated second workspace where a skill or sidecar is tested from outside | [lab/README.md](lab/README.md) |
+| `lab`, and `/lab` in Pi | An isolated second workspace where a skill is tested from outside | [lab/README.md](lab/README.md) |
 | `bench` | Tests a factory stage against saved cases. Shares the lab's engine | [lab/README.md](lab/README.md) |
-| `/sidecar` in Pi | Opens a sidecar: a model in its own pane that watches Main and shows findings | `/sidecar --help` |
 | `/split` in Pi | Branches Main into a new pane, for a tangent | `/split --help` |
 
 The browsable guide to all of it, skills included: `docs/guide.html`. Open it in a browser.
@@ -17,10 +16,9 @@ The browsable guide to all of it, skills included: `docs/guide.html`. Open it in
 ## The Pi commands
 
 - **`/split ["name"]`** branches Main into a new Herdr pane to its right, for a tangent: most often a side question during grilling. You pick the message to branch at, or the whole conversation. The branch's agent waits for your next message and is told that Main is still running and may be changing the same files. Main is never changed. If the pane cannot be opened, the branch is still saved and the error shows the `pi --session` command that opens it.
-- **`/sidecar <Name>`** opens the project's sidecar `sidecars/<name>/` beside Main. It shows numbered findings in its own pane; `/sidecar send main #N` sends one to Main as a note; `/sidecar stop <Name>` closes it. Making and testing a sidecar: `~/dotfiles/agents/README.md`, "Sidecars".
 - **`/lab`** is the `lab` command inside Pi.
 
-All three open Herdr panes, so they need `hc` and `herdr-app` on PATH.
+Both open Herdr panes, so they need `hc` and `herdr-app` on PATH.
 
 ## The Pi display setup
 
@@ -53,7 +51,6 @@ lab/
   tester/, tracker/, selftest/, test/
 extensions/
   split/                     # /split in Pi
-  sidecar/                   # /sidecar in Pi, and its tests
   autocomplete-above/        # the autocomplete list above the input
 install                      # sets the repo up on a machine
 install-settings.mjs         # the two Pi settings ./install writes when absent
@@ -74,7 +71,7 @@ cd ~/code/agent-tools && ./install
 
 1. `npm ci`.
 2. Links `bin/factory`, `bin/lab` and `bin/bench` into `~/.local/bin`.
-3. `pi install <this folder>`, so Pi loads `/lab`, `/split`, `/sidecar` and `autocomplete-above` from here. Pi records that in `~/.pi/agent/settings.json`.
+3. `pi install <this folder>`, so Pi loads `/lab`, `/split` and `autocomplete-above` from here. Pi records that in `~/.pi/agent/settings.json`.
 4. `pi install npm:pi-powerline-footer`.
 5. Writes `powerline.placement` and `hideThinkingBlock` into that `settings.json`, each only when absent. A value already there is kept.
 
@@ -95,7 +92,7 @@ The commands are not installed with `npm link` or `npm i -g`: mise's `node = "lt
 
 ```sh
 npm run check     # typecheck: the factory, the lab, the extensions
-npm test          # the lab's tests and the sidecar's tests
+npm test          # the lab's and the bench's unit tests
 ```
 
 After changing the lab's code, also run `lab selftest --behind` from a project (it uses tokens).
@@ -103,6 +100,6 @@ After changing the lab's code, also run `lab selftest --behind` from a project (
 ## Rules
 
 - Commit locally; push when I choose.
-- No code depends on where this repo is cloned: the commands and the code find the repo themselves. The paths in these docs (`~/code/agent-tools`, `~/dotfiles`, `~/code/sandbox/rentaplace`) are my own layout, not requirements.
+- No code depends on where this repo is cloned: the commands and the code find the repo themselves. The paths in these docs (`~/code/agent-tools`, `~/dotfiles`) are my own layout, not requirements.
 - The only thing read from dotfiles is the skills, through `~/.agents/skills/`.
 - When a README here changes, update the matching part of `docs/guide.html` and its footer.

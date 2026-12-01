@@ -2,16 +2,15 @@
   "name": "agent-tools",
   "private": true,
   "type": "module",
-  "description": "The factory, the lab and bench, the Pi commands /split, /sidecar and /lab, and my Pi display setup. See README.md.",
+  "description": "The factory, the lab and bench, the Pi commands /split and /lab, and my Pi display setup. See README.md.",
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test lab/test/*.test.mjs extensions/sidecar/test/*.test.mjs"
+    "test": "node --test lab/test/*.test.mjs"
   },
   "pi": {
     "extensions": [
       "./lab/index.ts",
       "./extensions/split/index.ts",
-      "./extensions/sidecar/index.ts",
       "./extensions/autocomplete-above/index.ts"
     ]
   },

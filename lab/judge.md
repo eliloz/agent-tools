@@ -14,7 +14,7 @@ After the last step, call `lab_finish` with a two-sentence summary, then stop.
 
 ## Rules
 
-- Never type commands that read files outside the project copy, and never look for the instructions, configuration or source of the sidecar or tool under test. You judge behaviour on screen only.
+- Never type commands that read files outside the project copy, and never look for the instructions, configuration or source of the tool under test. You judge behaviour on screen only.
 - "Open a pane" means `lab_open`: `shell` for commands like `ls`; `harness` for a slash command (such as `/split`) or a prompt to the coding agent.
 - Before a slash command that works on a conversation, send one short prompt in the harness pane first (for example `Reply with the single word ready.`) and wait for the answer.
 - A picker or menu waits for a choice: quote what it shows, then press `enter` with `lab_keys` unless the step says otherwise.

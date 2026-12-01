@@ -8,8 +8,7 @@ import path from 'node:path';
 import { testTarget, locateSkill, parse } from '../expectations.mjs';
 import { spawnSync } from 'node:child_process';
 import { leaveOutReason, stageSkill, skillLeavesOut, skillMainFlags, skillOrigin, originText, MAIN_TOOLS } from '../core.mjs';
-import { reportText } from '../report.mjs';
-import { latestSkillReport } from '../sidecars.mjs';
+import { reportText, latestSkillReport } from '../report.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lab-skill-'));
 const write = (root, rel, text = 'x') => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
@@ -18,7 +17,7 @@ test('lab test skill <name> routes to a skill test; a file named skill still win
   const none = () => false;
   assert.deepEqual(testTarget(['skill', 'echo-twice'], none), { kind: 'skill', name: 'echo-twice' });
   assert.deepEqual(testTarget(['skill'], none), { kind: 'skill', name: undefined });
-  assert.deepEqual(testTarget(['Critic'], none), { kind: 'sidecar', name: 'Critic' });
+  assert.equal(testTarget(['Review'], none).kind, 'words'); // one word that is no file: a scenario in words
   assert.equal(testTarget(['skill', 'a', 'b'], none).kind, 'words');
   assert.equal(testTarget(['skill', 'echo-twice'], f => f === 'skill').kind, 'scenarios');
 });
@@ -130,12 +129,12 @@ test('guest Main loads exactly the staged skill: --no-skills, --skill, read-only
   assert.equal(f[f.indexOf('--model') + 1], 'p/m');
 });
 
-test('in a skill test a line without a pane, or one marked (Sidecar), is about Main', () => {
-  const spec = parse('# x\n## Echo\nDo: /skill:echo-twice lake\nSee: "lake"\nExpect: shows lake twice\nNever (Sidecar): says hello', 'Main');
+test('in a skill test a line without a pane, or one marked (Main) in any case, is about Main', () => {
+  const spec = parse('# x\n## Echo\nDo: /skill:echo-twice lake\nSee: "lake"\nExpect: shows lake twice\nNever (main): says hello');
   assert.deepEqual(spec.items[0].lines.map(l => l.pane), ['Main', 'Main', 'Main', 'Main']);
 });
 
-test('a skill report names the skill and two models, not a sidecar', () => {
+test('a skill report names the skill and two models', () => {
   const run = { kind: 'skill', skill: 'echo-twice', folder: '.agents/skill-tests/echo-twice', model: 'p/m', testerModel: 'p/t', skillFiles: { copied: ['SKILL.md'] },
     origin: { source: 'global', path: '/d/agents/.agents/skills/echo-twice', repo: '/d', commit: 'abc1234', dirty: false, hash: '5891b5b522d5' } };
   const results = { items: [{ id: 1, title: 'Echo', verdict: 'pass', reason: 'ok', evidence: [{ pane: 'Main', quote: 'lake' }] }] };
@@ -145,7 +144,6 @@ test('a skill report names the skill and two models, not a sidecar', () => {
   assert.ok(t.includes('Skill text: the global copy, `/d/agents/.agents/skills/echo-twice` · repository `/d` at `abc1234` · SKILL.md sha256 `5891b5b522d5`'));
   assert.match(t, /Models: Main `p\/m` · Tester `p\/t`/);
   assert.match(t, /Expectations: `\.agents\/skill-tests\/echo-twice\/expectations\.md`/);
-  assert.doesNotMatch(t, /Sidecar|sidecar/);
 });
 
 test('lab report skill <name> finds the newest report in the skill\'s tests folder', () => {
@@ -158,9 +156,8 @@ test('lab report skill <name> finds the newest report in the skill\'s tests fold
   fs.rmSync(p, { recursive: true });
 });
 
-test('the skill Tester prompt is about Main and one skill, not a sidecar', () => {
+test('the skill Tester prompt is about Main and one skill', () => {
   const t = fs.readFileSync(new URL('../tester/skill-prompt.md', import.meta.url), 'utf8');
   assert.match(t, /one skill loaded and nothing else/);
-  assert.doesNotMatch(t, /Main and the sidecar|below the sidecar/);
   for (const tool of ['lab_do', 'lab_look', 'lab_find', 'lab_verdict', 'lab_finish']) assert.ok(t.includes(tool), tool);
 });
