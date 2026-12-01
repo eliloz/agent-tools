@@ -11,7 +11,7 @@ How the skills are tested day to day (the `test-skill` skill, which picks the la
 - **macOS, the Herdr app and Pi.** The lab opens its own copy of Herdr ("Herdr Lab": separate window, core and socket), so your daily Herdr is never touched. Without Herdr there is no lab.
 - **This repo set up** with `./install` ([../README.md](../README.md)).
 - **`lab doctor`** checks all of it (Herdr, `hc`, the Herdr Lab copy, the `lab` and `bench` links, Pi, the model logins, `/split`). Every line must show ✓. Run it from inside a git project.
-- Checked with Herdr 0.1.18, hc 0.1.22, Pi 1.5.2: recheck after upgrading any of them.
+- Checked with Herdr 0.1.18, hc 0.1.22, Pi 1.5.2. `lab doctor` notes (○) when an installed version differs: run `lab selftest --behind`, and if it passes, update `CHECKED` in `lab/core.mjs` and this line.
 
 ## Layout
 

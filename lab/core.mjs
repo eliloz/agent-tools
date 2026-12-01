@@ -5,7 +5,7 @@
 // environment with every Herdr, hc, Pi and XDG-state variable removed and the lab's own set. Nothing
 // here can address the everyday core or window. stop() only acts on what run.json says this lab made.
 //
-// Checked against: Herdr app 0.1.18, hc 0.1.22, Pi 1.5.2 (macOS). Recheck after upgrading any of them.
+// The versions it was last checked against are in CHECKED, below; `lab doctor` says when they differ.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -956,6 +956,21 @@ export function clean() {
 
 // ---------- doctor ----------
 
+// What the lab was last checked against (macOS). The lab drives Herdr and Pi from outside and leans on
+// how they behave, so a newer one may break it without an error. After upgrading any of them: run
+// `lab selftest --behind` from a project, then put the new versions here and in lab/README.md.
+export const CHECKED = { 'Herdr.app': '0.1.18', hc: '0.1.22', pi: '1.5.2' };
+
+/** One line per program whose version differs from the checked one. A version that cannot be read is skipped. */
+export function versionDrift(found, checked = CHECKED) {
+  const out = [];
+  for (const [name, want] of Object.entries(checked)) {
+    const got = (String(found[name] ?? '').match(/\d+\.\d+\.\d+/) || [])[0];
+    if (got && got !== want) out.push(`${name} is ${got}, checked with ${want}`);
+  }
+  return out;
+}
+
 export function doctor(project = process.cwd()) {
   const checks = [];
   const add = (part, name, fn, note = false) => {
@@ -982,6 +997,13 @@ export function doctor(project = process.cwd()) {
   let carried = [];
   add('harness', 'extensions that carry over', () => { carried = carriedExtensions(project); return carried.length ? carried.map(t => `/${t.name}`).join(', ') : 'none'; });
   for (const name of CARRIED) add('harness', `/${name}`, () => { const t = carried.find(x => x.name === name); if (!t) throw Error('not found; scenarios that use it will fail'); return t.file; }, true);
+  // A note, never a failure: a newer version usually works. It says when to run the selftest again.
+  add('harness', 'checked versions', () => {
+    const found = Object.fromEntries(checks.filter(c => c.ok && c.name in CHECKED).map(c => [c.name, c.detail]));
+    const drift = versionDrift(found);
+    if (drift.length) throw Error(`${drift.join('; ')}. Run \`lab selftest --behind\`; if it passes, update CHECKED in lab/core.mjs`);
+    return Object.entries(CHECKED).map(([n, v]) => `${n} ${v}`).join(', ');
+  }, true);
   add('project', 'git project', () => {
     const ls = spawnSync('git', ['-C', project, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 << 20 });
     if (ls.status !== 0) throw Error(`${project} is not a git repository; run the lab from a git project`);
