@@ -677,6 +677,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td>The tools work from their own repo</td><td>After the move to agent-tools: typecheck clean, unit tests 79 pass, <code>lab doctor</code> and <code>factory doctor</code> all ✓, <code>factory build</code> with the host's Pi, <code>factory smoke</code> OK, <code>lab selftest</code> passes, and Pi shows <code>/split</code>, <code>/sidecar</code> and <code>/lab</code></td><td>2026-11-20</td><td>agent-tools <code>7f5d49b</code>, dotfiles <code>65075d2</code></td></tr>
 <tr><td>The whole flow works on one small feature</td><td>Grill, spec and tickets in one Pi conversation, then <code>factory run</code> on the feature: two tickets implemented and reviewed on one branch in under 12 minutes, every Check green after all four stages, every acceptance line met in the diff. The review left 5 findings for a person, most not worth one</td><td>2026-12-01</td><td>fixture <code>71cb9bc</code></td></tr>
 <tr><td>The bench works without sidecars</td><td>All five review cases, one run each: four met, <code>clean</code> failed because the review left two judgement calls on a known-good change. No failure came from the bench's code</td><td>2026-12-01</td><td>fixture <code>72b2b64</code></td></tr>
+<tr><td>The review leaves a person only what a person must decide</td><td>The review prompt now says what is not a finding (baseline smells it does not fix, what the spec asked for, differences from code outside the change) and that unrequested behaviour is removed. Before: <code>clean</code> 0 of 1, and 5 left on a real ticket. After: nothing left in any of nine bench runs; <code>overdue-badge</code> 3 of 3, <code>clean</code> 2 of 3, the other three 1 of 1</td><td>2026-12-01</td><td>fixture <code>71cb9bc</code></td></tr>
 <tr><td><code>/lab test skill</code> works typed inside Pi</td><td><code>/lab test skill grilling</code>: all four expectations met, <code>/lab stop</code> left nothing behind</td><td>2026-12-01</td><td>fixture <code>72b2b64</code></td></tr>
 <tr><td>The lab works without sidecars</td><td>After removing <code>/sidecar</code> and the lab's sidecar test: typecheck clean, unit tests 54 pass, <code>lab doctor</code> all ✓, <code>lab selftest</code> passes. The removed code is at the tag <code>before-sidecar-removal</code> in both repos</td><td>2026-12-01</td><td>agent-tools <code>d54db03</code>, dotfiles <code>b16e41f</code></td></tr>
 </table></div>
@@ -686,7 +687,7 @@ git merge agent/&lt;feature&gt;                                          # step 
   <li><code>test-skill</code> in real use.</li>
   <li>The implement baseline on the bench: M6's "Done when".</li>
   <li>That the flow repeats: the whole-flow run was one small feature, once.</li>
-  <li>A review that leaves only what a person must decide: it leaves judgement calls nobody raised (the bench's <code>clean</code> case fails on this).</li>
+  <li>The bench's <code>clean</code> case as a steady number: its Never line reads two ways. The Judge passed and failed the same removed comment on the same day.</li>
   <li>Whether another model follows the skills as well as <code>anthropic/claude-opus-5-5</code> did.</li>
 </ul>
 
