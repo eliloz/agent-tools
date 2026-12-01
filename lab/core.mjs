@@ -5,7 +5,7 @@
 // environment with every Herdr, hc, Pi and XDG-state variable removed and the lab's own set. Nothing
 // here can address the everyday core or window. stop() only acts on what run.json says this lab made.
 //
-// Checked against: Herdr app 0.1.16, hc 0.1.21, Pi 1.5.2 (macOS). Recheck after upgrading any of them.
+// Checked against: Herdr app 0.1.18, hc 0.1.22, Pi 1.5.2 (macOS). Recheck after upgrading any of them.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

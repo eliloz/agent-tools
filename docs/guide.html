@@ -320,7 +320,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 
 <div class="tool" id="t-skills">
 <h3>Skills</h3>
-<h4>What it is</h4><p>Twelve prompts that Main follows when you call them by name. Eleven are Matt Pocock's, from his course project. One, <code>test-skill</code>, is mine.</p>
+<h4>What it is</h4><p>Twelve prompts that Main follows when you call them by name. Eleven are Matt Pocock's, from <code>mattpocock/skills</code>. One, <code>test-skill</code>, is mine.</p>
 <h4>What it's for</h4><p>The stages at the keyboard: grill, spec, tickets. The same skills also drive the factory's stages: implement and review.</p>
 <h4>Who calls whom</h4>
 <div class="chain"><span class="s">grill-with-docs</span><i>→</i><span class="s mod">grilling</span><i>+</i><span class="s">domain-modeling</span></div>
@@ -661,7 +661,7 @@ git merge agent/&lt;feature&gt;                                          # step 
 <!-- ============================================================ 7 -->
 <section class="part" id="proved">
 <h2><span class="n">7</span>What's proved</h2>
-<p class="what">The fixture for all of it is the course project, on branch <code>testable-flow</code>. The details are in the Notes of <code>~/code/ai/software-factories/TESTABLE-FLOW-PLAN.md</code>.</p>
+<p class="what">All of it was proved in one test project, used as the fixture. Neither repo depends on it.</p>
 
 <h3 id="p-yes">Proved</h3>
 <div class="tw"><table>
@@ -675,6 +675,9 @@ git merge agent/&lt;feature&gt;                                          # step 
 <tr><td>The bench can compare two review stages</td><td>B against C, 5 cases × 3 runs. Both caught every planted defect. C was quieter and faster. C chosen, B deleted</td><td>2026-11-19 (M6)</td><td>dotfiles <code>35dde49</code>, fixture <code>7c4e4cd</code></td></tr>
 <tr><td>The factory works from dotfiles in a project</td><td><code>factory implement</code> then <code>factory review</code> on ticket 02, both <code>OK</code>, Checks green after each</td><td>2026-11-20</td><td>dotfiles <code>7d2b9bc</code></td></tr>
 <tr><td>The tools work from their own repo</td><td>After the move to agent-tools: typecheck clean, unit tests 79 pass, <code>lab doctor</code> and <code>factory doctor</code> all ✓, <code>factory build</code> with the host's Pi, <code>factory smoke</code> OK, <code>lab selftest</code> passes, and Pi shows <code>/split</code>, <code>/sidecar</code> and <code>/lab</code></td><td>2026-11-20</td><td>agent-tools <code>7f5d49b</code>, dotfiles <code>65075d2</code></td></tr>
+<tr><td>The whole flow works on one small feature</td><td>Grill, spec and tickets in one Pi conversation, then <code>factory run</code> on the feature: two tickets implemented and reviewed on one branch in under 12 minutes, every Check green after all four stages, every acceptance line met in the diff. The review left 5 findings for a person, most not worth one</td><td>2026-12-01</td><td>fixture <code>71cb9bc</code></td></tr>
+<tr><td>The bench works without sidecars</td><td>All five review cases, one run each: four met, <code>clean</code> failed because the review left two judgement calls on a known-good change. No failure came from the bench's code</td><td>2026-12-01</td><td>fixture <code>72b2b64</code></td></tr>
+<tr><td><code>/lab test skill</code> works typed inside Pi</td><td><code>/lab test skill grilling</code>: all four expectations met, <code>/lab stop</code> left nothing behind</td><td>2026-12-01</td><td>fixture <code>72b2b64</code></td></tr>
 <tr><td>The lab works without sidecars</td><td>After removing <code>/sidecar</code> and the lab's sidecar test: typecheck clean, unit tests 54 pass, <code>lab doctor</code> all ✓, <code>lab selftest</code> passes. The removed code is at the tag <code>before-sidecar-removal</code> in both repos</td><td>2026-12-01</td><td>agent-tools <code>d54db03</code>, dotfiles <code>b16e41f</code></td></tr>
 </table></div>
 
@@ -682,6 +685,8 @@ git merge agent/&lt;feature&gt;                                          # step 
 <ul>
   <li><code>test-skill</code> in real use.</li>
   <li>The implement baseline on the bench: M6's "Done when".</li>
+  <li>That the flow repeats: the whole-flow run was one small feature, once.</li>
+  <li>A review that leaves only what a person must decide: it leaves judgement calls nobody raised (the bench's <code>clean</code> case fails on this).</li>
   <li>Whether another model follows the skills as well as <code>anthropic/claude-opus-5-5</code> did.</li>
 </ul>
 
@@ -717,10 +722,13 @@ git merge agent/&lt;feature&gt;                                          # step 
     ['Main', 'The one conversation you work in.', /\bMain\b/],
     ['Skill', 'A prompt that Main follows when you invoke it by name. It does the work in Main\'s own conversation.', /\bskills?\b/i],
     ['Lab', 'An isolated second workspace holding a copy of a project, where something is tested from outside without touching your daily workspace.', /\blab\b/i],
-    ['Tester', 'The model that judges from what the lab\'s screens show, and nothing else.', /\bTester\b/],
+    ['Tester', 'The model that drives a lab and judges from what its screens show, and nothing else.', /\bTester\b/],
     ['Expectation', 'One titled statement of what must happen and what must never happen when a given thing is typed. Written before the change it guards, and never loosened.', /\bexpectations?\b/i],
     ['Baseline', 'The recorded pass counts of every expectation for one skill, with the date, model and fixture commit they were measured on.', /\bbaselines?\b/i],
-    ['Check', 'A deterministic pass-or-fail test of code or files, with no model involved: lint, typecheck, the test suite, or a command the lab runs itself.', /\bChecks?\b/],
+    ['Check', 'A deterministic pass-or-fail test of code or files, with no model involved: lint, typecheck, the test suite, or a command the lab or the bench runs itself.', /\bChecks?\b/],
+    ['Bench', 'Where one stage of the factory is tested from outside, with no screen and no person: the stage is run on a prepared change and its result is held against expectations.', /\bbench\b/i],
+    ['Case', 'One prepared change for a stage to work on, with the expectations its result must meet. Most cases plant one known defect; a clean case plants none.', /\bcases?\b/],
+    ['Judge', 'The model that decides a case\'s judged expectations from the ticket, the change and the stage\'s output, and nothing else. It types nothing and runs nothing.', /\bJudge\b/],
     ['Factory run', 'One execution of one stage on a runner.', /\bfactory runs?\b/i],
     ['Stage', 'One step of the flow from idea to merged code: grill, spec, tickets, implement, review.', /\bstages?\b/i],
     ['Ticket', 'One vertical slice of a spec, sized for a single fresh conversation, with the tickets that block it.', /\btickets?\b/i],

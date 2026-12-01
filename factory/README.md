@@ -6,7 +6,7 @@ Words follow the glossary in dotfiles (`~/dotfiles/agents/GLOSSARY.md`): **stage
 
 The two commands you normally type are `factory run <ticket>` and `factory run <feature>`. Both run implement, then review. `factory implement` and `factory review` run a single stage, for debugging, rerunning a stage, or the bench.
 
-**Status (2026-11-20):** `factory implement` and `factory review` are proven end to end in the course project, on its ticket 02: both ended `OK` and every Check passed after each. Known gap: `factory implement` writes no log file yet. `factory run` is built and its guards are tested, but it has not yet run a real ticket end to end. What is not built yet is marked *(later)*.
+**Status (2026-12-01):** `factory implement` and `factory review` are proven end to end on one real ticket of a test project: both ended `OK` and every Check passed after each. Known gap: `factory implement` writes no log file yet. `factory run` ran a real two-ticket feature end to end on 2026-12-01: `OK` in under 12 minutes, every Check green after each stage. Known rough edges from that run: a later ticket's implement line says "from <your branch>" while it starts from the previous ticket's commit, "[review] Started on branch" prints twice, and the review leaves judgement calls nobody raised for a person. What is not built yet is marked *(later)*.
 
 ## Where the factory sits in the flow
 
@@ -77,7 +77,7 @@ factory/
 
 No path to this repo is written anywhere: `bin/factory` follows its own link back here, and the code finds its prompts and templates from where it is.
 
-The prompts hold no project facts. Where code goes, which commands must pass and what words to use come from the project (next section). What was project-specific in the course project's prompts (`app/lib/`, `npm run …`) moves to that project's `AGENTS.md` and `factory.json`.
+The prompts hold no project facts. Where code goes, which commands must pass and what words to use come from the project (next section). What is project-specific (such as `app/lib/` or `npm run …`) belongs in the project's `AGENTS.md` and `factory.json`.
 
 ### In each project
 
@@ -93,7 +93,7 @@ AGENTS.md                    # the project's facts; the runner reads it like any
 .scratch/<feature>/          # the spec and its tickets, from to-spec and to-tickets
 ```
 
-`factory.json`, for the course project:
+`factory.json`, for example:
 
 ```json
 {

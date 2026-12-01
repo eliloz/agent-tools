@@ -11,7 +11,7 @@ How the skills are tested day to day (the `test-skill` skill, which picks the la
 - **macOS, the Herdr app and Pi.** The lab opens its own copy of Herdr ("Herdr Lab": separate window, core and socket), so your daily Herdr is never touched. Without Herdr there is no lab.
 - **This repo set up** with `./install` ([../README.md](../README.md)).
 - **`lab doctor`** checks all of it (Herdr, `hc`, the Herdr Lab copy, the `lab` and `bench` links, Pi, the model logins, `/split`). Every line must show ✓. Run it from inside a git project.
-- Checked with Herdr 0.1.16, hc 0.1.21, Pi 1.5.2: recheck after upgrading any of them.
+- Checked with Herdr 0.1.18, hc 0.1.22, Pi 1.5.2: recheck after upgrading any of them.
 
 ## Layout
 
@@ -72,6 +72,19 @@ How a skill test finds the skill's text and its tests: `~/dotfiles/agents/README
 The bench tests a factory stage the way the lab tests a skill: saved cases with a planted defect, Checks and a judged line or two, `--runs N`. It runs the stage's command headless (no Herdr, no Tester) and reaches `factory` through PATH.
 
 - Its cases live in the project whose code they use: `.sandcastle/bench/<stage>/<case>/` (`change.patch`, `expectations.md`), reports in the case's `reports/`.
+- Each stage has one `stage.json` next to its cases, `.sandcastle/bench/<stage>/stage.json`:
+
+  | Field | Needed | What it is |
+  |---|---|---|
+  | `base` | yes | The commit every case starts from. A case's branch is `base` plus its `change.patch`, as one commit |
+  | `image` | yes | The Docker image the Checks run in (the project's factory image) |
+  | `command` | yes | The stage's command, run on the host from the project. The bench fills in `{branch}`, `{base}`, `{spec}` and `{out}` (the file the stage writes its answer to) |
+  | `spec` | no | The ticket the change was built for: passed to the command as `{spec}` and shown to the Judge |
+  | `hidden` | no | `{ "from", "to" }`: an acceptance test copied into the result before the Checks run. The stage never sees it |
+  | `setup` | no | A command run in the image before the Checks, such as `npm ci` |
+
+  A Check can read `$BASE` (the base commit) and `$FINDINGS` (the stage's answer, as JSON). The bench's own folder is never in a case's branch, so a stage cannot read its expectations or the hidden test.
+- The Judge's prompt is written for the review stage ("one unattended code-review run"). Checks work for any stage; judged lines (Expect, Never) for another stage need that prompt widened first, in `lab/bench.mjs`.
 - `bench <stage>` lists a stage's cases. `bench <stage> <case> --runs 5` runs one and tallies each expectation. `--stop` stops at the first failed run, `--keep` keeps each run's branch. `bench --help` for the rest.
 - Change a prompt in [`../factory/prompts/`](../factory/README.md), rerun the bench in the project, keep the change only if nothing dropped.
 

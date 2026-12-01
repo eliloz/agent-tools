@@ -242,6 +242,15 @@ const HELP = `bench: test a headless factory stage against saved cases (run from
   Extra arguments after -- go to the stage command, e.g. -- --approach c.
 
 Cases live in ${BENCH}/<stage>/<case>/ (change.patch, expectations.md); reports in its reports/.
+The stage's settings are in ${BENCH}/<stage>/stage.json:
+  base      the commit every case starts from (needed)
+  image     the Docker image the Checks run in (needed)
+  command   the stage's command; the bench fills in {branch}, {base}, {spec}, {out} (needed)
+  spec      the ticket the change was built for: {spec}, and shown to the judge
+  hidden    { from, to }: an acceptance test copied into the result before the Checks
+  setup     a command run in the image before the Checks, such as npm ci
+A Check can read $BASE and $FINDINGS (the stage's answer, as JSON).
+The judge's prompt fits the review stage only; Checks work for any stage.
 Each run's working files: ${BENCH_HOME}/<run>/.`;
 
 export function main(argv, project = process.cwd()) {
